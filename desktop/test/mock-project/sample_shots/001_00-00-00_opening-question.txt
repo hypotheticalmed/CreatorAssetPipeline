@@ -1,0 +1,7 @@
+001_00-00-00_opening-question
+Time: 00:00:00 - 00:00:12
+Visual type: Still image
+Why: Opening shot.
+
+AI prompt:
+A specific, concrete prompt for 001_00-00-00_opening-question.

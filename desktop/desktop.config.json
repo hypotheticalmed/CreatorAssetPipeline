@@ -1,0 +1,117 @@
+{
+  "assetsDir": "assets",
+  "resolveExportDir": "resolve_exports",
+  "shotFilePattern": "^\\d+_\\d{2}-\\d{2}-\\d{2}_.+\\.txt$",
+  "configFiles": {
+    "project_style": [
+      "config/project_style.json",
+      "project_style.json"
+    ],
+    "approved_sources": [
+      "config/approved_sources.json",
+      "approved_sources.json"
+    ],
+    "brand_card": [
+      "config/brand/brand_card.json"
+    ]
+  },
+  "progress": {
+    "errorPattern": "(\\berror\\b|\\bfailed\\b|\\bfailure\\b|\\bexception\\b|\\baborted\\b|run stopped|gemini error|✗|❌)",
+    "generatedPattern": null
+  },
+  "apiKeyEnvVar": "GEMINI_API_KEY",
+  "about": {
+    "title": "Hypothetical Medical",
+    "body": "Hypothetical Medical (H Med) exists to shift the narrative around cannabis and psychedelics through credible research, storytelling and community voices. We work with creators of every level, from first-time storytellers to experienced channels, offering tutorials, research help, scripting, fact-checking, editing and free tools, so nobody has to do it alone. You keep full ownership of what you film, and we can even co-edit with you in DaVinci Resolve. This tool is part of that work: it takes the repetitive production tasks off your plate so you can spend your time on the creative decisions.",
+    "linkLabel": "Watch our work on YouTube",
+    "url": "https://www.youtube.com/@HypotheticalMed"
+  },
+  "keyHelpUrl": "https://aistudio.google.com/apikey",
+  "brand": {
+    "envToggle": "CAP_BRAND_CONTEXT",
+    "envSeries": "CAP_BRAND_SERIES"
+  },
+  "seedDirs": [
+    "config"
+  ],
+  "_seedDirs": "Folders copied (only files that are missing, never secrets) from the bundled backend into the writable workspace on first run. Add any other folder your backend reads at runtime, e.g. \"prompts\".",
+  "_comment": "Adapter between the dashboard and the engine. 'engine' picks a profile below: python (default, the Python engine in this project) or npm (an npm backend with parse/generate/resolve:export/resolve:feedback scripts). Override with env CAP_ENGINE, or drop a copy of this file in your workspace.",
+  "engine": "python",
+  "profiles": {
+    "python": {
+      "runner": "python",
+      "python": {
+        "command": null
+      },
+      "commands": {
+        "parse": [
+          "parse",
+          "{folder}"
+        ],
+        "generate": [
+          "scan",
+          "{folder}",
+          "--out",
+          "{output}"
+        ],
+        "resolveExport": [
+          "meta",
+          "{folder}",
+          "--out",
+          "{output}",
+          "--export-dir",
+          "{exports}"
+        ],
+        "rasterize": [
+          "rasterize",
+          "{folder}",
+          "--out",
+          "{output}"
+        ],
+        "resolveFeedback": [
+          "feedback",
+          "{folder}",
+          "{file}",
+          "--out",
+          "{output}"
+        ]
+      },
+      "backendHonorsOutput": true,
+      "keyFile": null,
+      "inputMode": "arg",
+      "_note": "python.command null = auto ('py' on Windows, 'python3' elsewhere). The installed exe uses the bundled cap.exe instead."
+    },
+    "npm": {
+      "runner": "auto",
+      "scripts": {
+        "parse": "parse",
+        "generate": "generate",
+        "resolveExport": "resolve:export",
+        "resolveFeedback": "resolve:feedback"
+      },
+      "args": {
+        "parse": [
+          "{folder}"
+        ],
+        "generate": [
+          "{folder}"
+        ],
+        "resolveExport": [],
+        "resolveFeedback": [
+          "{file}"
+        ]
+      },
+      "inputMode": "arg",
+      "inputCopyDir": "shots",
+      "backendHonorsOutput": false,
+      "keyFile": {
+        "path": "config/config.json",
+        "field": "gemini_api_key"
+      }
+    }
+  },
+  "links": {
+    "github": "https://github.com/HypotheticalMed/CreatorAssetPipeline",
+    "_note": "The GitHub repository address (Report a bug and License buttons use it). Forks: change this to your own repository."
+  }
+}

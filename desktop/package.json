@@ -1,0 +1,85 @@
+{
+  "name": "creator-asset-pipeline-desktop",
+  "productName": "CreatorAssetPipeline",
+  "version": "1.0.777",
+  "description": "Desktop shell for the Creator Asset Pipeline backend",
+  "main": "main.js",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Creator Asset Pipeline contributors",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "pack": "electron-builder --dir",
+    "dist:portable": "electron-builder --win portable --x64",
+    "dist:installer": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.creatorassetpipeline.desktop",
+    "productName": "CreatorAssetPipeline",
+    "copyright": "Copyright 2026 H-Med.tv. Apache License 2.0",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "desktop.config.json",
+      "about-contributors.json",
+      "lib/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "asar": true,
+    "extraResources": [
+      {
+        "from": "engine",
+        "to": "engine"
+      },
+      {
+        "from": "..",
+        "to": "backend",
+        "filter": [
+          "config/**/*",
+          "sample_shots/**/*",
+          "LICENSE",
+          "NOTICE",
+          "!config/config.json",
+          "!**/config.json",
+          "!**/*.bak",
+          "!**/*.pem",
+          "!**/*.key",
+          "!.env",
+          "!.env.*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "CreatorAssetPipeline.exe",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "CreatorAssetPipeline.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "CreatorAssetPipeline-Setup-${version}.exe",
+      "shortcutName": "Creator Asset Pipeline"
+    }
+  }
+}

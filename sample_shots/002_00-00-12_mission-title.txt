@@ -1,0 +1,13 @@
+002_00-00-12_mission-title
+Time: 00:00:12 - 00:00:24
+Visual type: Title card
+Why: Names the mission in plain type.
+
+Script:
+[HOST]
+Our mission: credible research, storytelling and community voices.
+
+Style: Minimal, dark slate background, off-white type
+
+AI prompt:
+Title card reading "Credible Research. Real Stories. Community Voices." in three stacked lines, left-aligned, dark slate background, one thin accent rule in muted teal, generous margins

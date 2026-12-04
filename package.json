@@ -1,0 +1,16 @@
+{
+  "name": "creator-asset-pipeline",
+  "version": "1.0.777",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Python engine + Electron dashboard. The engine runs by itself (py run_cap.py ...); this file only provides the dashboard scripts.",
+  "scripts": {
+    "desktop": "node desktop/tools/ensure-deps.js && npm --prefix desktop start",
+    "build:engine": "node desktop/tools/build-engine.js",
+    "build:exe": "node desktop/tools/ensure-deps.js --builder && node desktop/tools/build-engine.js && npm --prefix desktop run dist:portable && node desktop/tools/collect-exe.js",
+    "build:installer": "node desktop/tools/ensure-deps.js --builder && node desktop/tools/build-engine.js && npm --prefix desktop run dist:installer && node desktop/tools/collect-exe.js",
+    "desktop:test": "node desktop/tools/ensure-deps.js && npm --prefix desktop test",
+    "which-engine": "node desktop/tools/which-engine.js",
+    "check": "node desktop/tools/check-backend.js"
+  }
+}

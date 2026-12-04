@@ -1,0 +1,8 @@
+TITLE: t
+FCM: NON-DROP FRAME
+
+001  AX  V  C  00:00:00:00 00:00:03:00 01:00:00:00 01:00:03:00
+* FROM CLIP NAME: 001_00-00-00_opening-question.svg
+
+002  AX  V  C  00:00:00:00 00:00:03:00 01:00:03:00 01:00:06:00
+* FROM CLIP NAME: 003_00-00-24_collaboration-timeline.svg

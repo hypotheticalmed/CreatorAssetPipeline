@@ -1,0 +1,7 @@
+005_00-00-48_fail-test-shot
+Time: 00:00:00 - 00:00:12
+Visual type: Still image
+Why: Deliberately fails in the mock backend.
+
+AI prompt:
+A specific, concrete prompt for 005_00-00-48_fail-test-shot.

@@ -1,0 +1,13 @@
+001_00-00-00_opening-question
+Time: 00:00:00 - 00:00:12
+Visual type: Still image
+Why: Hosts introduce the core question.
+
+Script:
+[HOST]
+What if education wasn't driven by corporations, but by real people telling real stories?
+
+Style: Documentary, natural light
+
+AI prompt:
+Close, low-angle photograph of a worn wooden kitchen table with a handwritten notebook, a half-finished mug of tea and a phone propped against a stack of books, early morning window light, shallow depth of field, lived-in and unstaged

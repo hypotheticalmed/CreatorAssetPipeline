@@ -1,0 +1,13 @@
+003_00-00-24_tweets-and-shorts
+Time: 00:00:24 - 00:00:36
+Visual type: Website mockup
+Why: Shows where viewers find the work online.
+
+Script:
+[GUEST]
+You might've seen us from one of our shorts or tweets.
+
+Style: Generic UI, no real brand
+
+AI prompt:
+Generic social feed mockup: three short-video thumbnails in a row and one text post reading "Short clip: patient stories, week 12", neutral grey UI, no real platform logos

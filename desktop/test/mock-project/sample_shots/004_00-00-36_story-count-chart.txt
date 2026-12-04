@@ -1,0 +1,7 @@
+004_00-00-36_story-count-chart
+Time: 00:00:00 - 00:00:12
+Visual type: Chart
+Why: Goal chart.
+
+AI prompt:
+A specific, concrete prompt for 004_00-00-36_story-count-chart.

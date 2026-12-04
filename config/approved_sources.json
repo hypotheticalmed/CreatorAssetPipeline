@@ -1,0 +1,6 @@
+{
+  "medical": ["cdc.gov", "nih.gov", "mayoclinic.org", "clevelandclinic.org", "cedars-sinai.org", "hms.harvard.edu", "who.int", "hopkinsmedicine.org"],
+  "government": ["gov", "congress.gov", "fda.gov", "dea.gov"],
+  "science": ["nature.com", "science.org", "pubmed.ncbi.nlm.nih.gov"],
+  "custom": []
+}

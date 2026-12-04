@@ -1,0 +1,20 @@
+{
+  "version": "example.1",
+  "name": "Your Channel",
+  "note": "Generic template for the public repo. Copy to brand_card.json and fill in. Keep it short: every line is sent with every asset.",
+  "sources": [],
+  "core": {
+    "identity": "One or two sentences: who you are, tone, what you never sound like.",
+    "palette": { "primary": "#000000", "accent": "#FFFFFF" },
+    "look": "Backgrounds, typography, motifs, what to use sparingly.",
+    "rules": [
+      "Never fabricate data, quotes, headlines or logos. Use placeholders such as XX% or [SOURCE].",
+      "Frame for 16:9, 3840x2160 target."
+    ]
+  },
+  "aliases": { "graph": "chart" },
+  "by_type": { "chart": "Real data only. Keep axis labels, units and source line." },
+  "by_series": { "example": { "label": "Example series", "text": "One or two lines of series-specific direction." } },
+  "resolve": { "timeline": "4K, 30 fps.", "markers": [] },
+  "unconfirmed": []
+}

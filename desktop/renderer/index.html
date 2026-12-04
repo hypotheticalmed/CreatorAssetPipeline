@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' file: data:; media-src 'self' file: https: blob:; font-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Creator Asset Pipeline</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <aside id="nav">
+    <div class="brand"><span class="logo">CAP</span><span class="brand-text">Creator Asset<br>Pipeline</span></div>
+    <nav>
+      <button class="nav-btn active" data-page="start"><span class="ico">?</span>Start Here</button>
+      <button class="nav-btn" data-page="generate"><span class="ico">▶</span>Settings &amp; Generate</button>
+      <button class="nav-btn" data-page="shotlist"><span class="ico">☷</span>Script: Shotlist</button>
+      <button class="nav-btn" data-page="timeline"><span class="ico">≣</span>Visuals: Storyboard</button>
+      <button class="nav-btn" data-page="audiodialog"><span class="ico">♪</span>Audio: Dialog</button>
+      <button class="nav-btn" data-page="audiofx"><span class="ico">♫</span>Audio: FX</button>
+      <button class="nav-btn" data-page="gallery"><span class="ico">▦</span>Gallery</button>
+      <button class="nav-btn" data-page="analytics"><span class="ico">▮</span>Analytics</button>
+      <button class="nav-btn" data-page="settings"><span class="ico">⚙</span>Settings</button>
+      <button class="nav-btn" data-page="about"><span class="ico">i</span>About</button>
+    </nav>
+    <div class="side-status" id="side-status" aria-live="polite">
+      <div class="side-line"><span id="side-state" class="chip">Idle</span><span id="side-title" class="muted small"></span></div>
+      <div class="bar thin"><div class="bar-fill" id="side-bar"></div></div>
+      <pre id="side-log" class="side-log" tabindex="0" aria-label="Current log"></pre>
+    </div>
+    <div class="nav-foot"><span id="ver"></span><span id="runner-chip" class="chip"></span></div>
+  </aside>
+
+  <main>
+    <div id="jobbar" class="jobbar hidden"><span id="jobbar-text"></span><button class="btn" id="jobbar-show" type="button">Show progress</button></div>
+    <!-- START HERE -->
+    <section class="page active" id="page-start">
+      <h1>Start here</h1>
+      <p class="lead">Turn a folder of shot-list files into editable assets, a timeline and Resolve-ready data. No command line needed.</p>
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><b>Choose your input</b> (step 1 on <b>Settings &amp; Generate</b>). Drop your <b>script</b> (.txt, .md, .docx or .pdf): it is turned into shot files you can review on <b>Script: Shotlist</b>. Or drop a <b>folder of shot files</b> (like <code>001_00-00-00_intro.txt</code>) to use them as they are.</li>
+          <li><b>Choose where assets go</b> (step 2) and <b>add your API keys</b> (step 3 for Google; OpenAI, Claude and ElevenLabs keys are on the <b>Settings</b> tab). Keys are stored encrypted on this computer only.</li>
+          <li><b>Choose a style</b> (step 4), then <b>parse the script</b> (step 5). Tick <b>Parse dialog</b> to also write one spoken-line text file per speaker turn (with delivery tags like [whispers]), and <b>Parse sound FX</b> for sound-effect prompts. Both show how many minutes of audio you would record.</li>
+          <li><b>Generate what you want.</b> Everything can be done in one batch from <b>Settings &amp; Generate</b>: audio (step 6), pictures (step 7), then Resolve files (step 8). Or set it up once and use each tab to make just that item: <b>Script: Shotlist</b> (text), <b>Visuals: Storyboard</b> (pictures), <b>Audio: Dialog</b> and <b>Audio: FX</b> (sound).</li>
+          <li><b>Redo only what you did not like.</b> Dialog and FX pages let you listen, rate each clip and tick <b>Reparse</b> to remake only those. Pictures: change the model or key, then rasterize just the shots you pick. Rate results in the Gallery; after editing, import a Resolve EDL to see which assets you used.</li>
+        </ol>
+        <div class="row"><button class="btn primary" id="start-go">Get started</button><span class="muted small">Starts fresh for a new script: forgets the loaded folders and lists, keeps your keys. Your files are not deleted.</span></div>
+      </div>
+      <p class="muted small">Generated assets are starting points and inspiration, not finished work.</p>
+      <div class="card small-box" id="card-privacy">
+        <p class="small"><b>Privacy:</b> everything stays on this computer except the text of your shot files (and your style card, if turned on), which is sent to Google's Gemini service when you press Generate. Your API keys are stored encrypted by Windows and each is only sent to its own service. If you use audio, dialog text goes to ElevenLabs when you press a Generate audio button.</p>
+        <div class="row small-row">
+          <span class="muted small">Free and open source (Apache License 2.0).</span>
+          <button class="link" id="btn-license">License</button>
+          <button class="link" id="btn-report-bug">Report a bug</button>
+          <button class="link" id="btn-diag-start">Copy diagnostics</button>
+          <span class="muted small" id="gh-note"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GENERATE -->
+    <section class="page" id="page-generate">
+      <div class="page-head"><h1>Settings &amp; Generate</h1><div class="row"><button class="btn" id="btn-reset-all" title="Forgets the loaded script, folders, style and parsed lists so you can start a new script. Keeps your API keys and provider choices. Does not delete any files.">Reset all but keys</button></div></div>
+      <p class="muted">Work down the numbered steps to do everything in one batch, or set things up here and use the tabs on the left to make just one thing.</p>
+
+      <div class="card" id="card-input">
+        <div class="card-head"><span class="num">1</span><h2>Script or shot folder</h2></div>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <div class="dz-big">Drop a script (.txt .md .docx .pdf) or a folder of shot files here</div>
+          <div class="dz-small">or</div>
+          <div class="row center"><button class="btn" id="btn-pick-script">Choose Script…</button><button class="btn" id="btn-pick-input">Choose Folder…</button></div>
+        </div>
+        <div id="input-summary" class="summary hidden"></div>
+      </div>
+
+      <div class="card" id="card-output">
+        <div class="card-head"><span class="num">2</span><h2>Output folder</h2></div>
+        <label class="check"><input type="checkbox" id="chk-linked" checked> Save assets in the same folder as the shot files <span class="muted">(recommended)</span></label>
+        <div class="path-row">
+          <div class="path" id="output-path">No folder chosen yet</div>
+          <button class="btn" id="btn-pick-output" disabled>Choose Folder…</button>
+          <button class="btn" id="btn-open-assets">Open Asset Folder</button>
+        </div>
+      </div>
+
+      <div class="card" id="card-key">
+        <div class="card-head"><span class="num">3</span><h2>API key</h2><span id="key-chip" class="chip warn">Not set</span></div>
+        <div id="key-set-view" class="hidden">
+          <p class="muted">Your key is saved on this computer. It is never shown again and only sent to Google when you generate.</p>
+          <div class="row"><button class="btn" id="btn-key-test">Test key</button><button class="btn" id="btn-key-replace">Replace</button><button class="btn danger" id="btn-key-remove">Remove</button></div>
+        </div>
+        <div id="key-entry-view">
+          <div class="key-row">
+            <input id="key-input" type="password" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false">
+            <button class="btn" id="btn-key-eye" title="Show / hide">Show</button>
+            <button class="btn primary" id="btn-key-save">Save key</button>
+          </div>
+          <div class="row"><button class="link" id="btn-key-get">Get a free key from Google AI Studio</button><button class="link" id="btn-key-test2">Test without saving</button></div>
+        </div>
+        <div id="key-msg" class="note hidden"></div>
+      </div>
+
+      <div class="card" id="card-brand">
+        <div class="card-head"><span class="num">4</span><h2>Style context</h2><span id="brand-chip" class="chip">Off</span></div>
+        <label class="check"><input type="checkbox" id="chk-brand"> Use brand style &amp; context <span class="muted">(turn off for a fresh, unrelated piece)</span></label>
+        <p class="muted small" id="brand-desc"></p>
+        <div class="row"><label for="sel-series" class="muted">Series</label><select id="sel-series"><option value="none">None (general)</option></select></div>
+      </div>
+
+      <div class="card" id="card-parse">
+        <div class="card-head"><span class="num">5</span><h2>Script parsing</h2></div>
+        <div class="card inner hidden" id="card-script">
+          <h3>Parse this script</h3>
+          <p class="muted small" id="script-name"></p>
+          <label class="lbl" for="script-style">Visual style (one line, applied to every prompt)</label>
+          <textarea id="script-style" rows="2"></textarea>
+          <div class="row"><label class="muted" for="script-wpm">Speaking pace</label><input type="number" id="script-wpm" min="60" max="300" step="5"><span class="muted small">words per minute, used for the timestamps</span></div>
+          <p class="muted small">Shot files will be saved in: <code id="script-out"></code></p>
+          <label class="check opt"><input type="checkbox" id="chk-script-replace"> Replace shot files already in that folder</label>
+          <div class="opts-row"><label class="check opt"><input type="checkbox" id="chk-parse-dialog"> Parse dialog <span class="muted">(one spoken-line text file per speaker, with delivery tags)</span></label>
+          <label class="check opt"><input type="checkbox" id="chk-parse-fx"> Parse sound FX <span class="muted">(sound-effect prompts, one file per shot that needs one)</span></label></div>
+          <div class="row"><button class="btn primary" id="btn-script-go">Create shot list</button><button class="btn" id="btn-script-cancel">Cancel</button></div>
+          <p class="muted small">The script text is sent to Gemini to plan the shots. Your wording and order are never rewritten: the AI only decides which lines go together. Ticked options also send the same text to your text provider to add delivery tags and find sound effects (wording is never changed). Output: one shot file per segment, <code>_style.txt</code>, <code>master_shot_list.csv</code> and a plain <code>script.txt</code>.</p>
+        </div>
+        <p class="muted small ph">Choose a script in step 1 to parse it here. If you chose a folder of shot files, the script is already parsed.</p>
+        <div class="row hidden" id="parse-audio-plan-row"><span class="muted small" id="parse-audio-plan"></span></div>
+      </div>
+
+      <div class="card" id="card-audio">
+        <div class="card-head"><span class="num">6</span><h2>Audio: dialog and sound FX</h2><span id="audio-key-chip" class="chip warn">ElevenLabs key not set</span></div>
+        <p class="muted small" id="audio-plan">Parse a script with Parse dialog / Parse sound FX ticked (step 5) to plan the audio.</p>
+        <div class="row"><button class="btn primary big" id="btn-gen-dialog" disabled>Generate dialog audio</button><button class="btn big" id="btn-gen-fx" disabled>Generate sound FX audio</button><span class="muted small">Needs an ElevenLabs key and a chosen voice (Settings tab). Listen and rate on the Audio tabs.</span></div>
+      </div>
+
+      <div class="card" id="card-visuals">
+        <div class="card-head"><span class="num">7</span><h2>Visuals: images</h2></div>
+        <p class="estimate hidden" id="estimate-line"></p>
+        <p class="muted small" id="model-line"></p>
+        <label class="check opt"><input type="checkbox" id="chk-everyshot" checked> Make a placeholder SVG for every shot <span class="muted">(stock footage, photo and video shots get a flat still of the final frame to swap out in your edit; off = skip them)</span></label>
+        <label class="check opt"><input type="checkbox" id="chk-images"> Also generate raster images (PNG) for every image-type shot <span class="muted">(uses the image provider from Settings and costs money per image; to pay only for chosen shots leave this off and use <b>Rasterize selected</b>)</span></label>
+        <div class="actions">
+          <button class="btn primary big" id="btn-generate" disabled>Generate Assets</button>
+          <button class="btn big" id="btn-raster" disabled title="Makes paid raster images (PNG) for ONLY the shots you ticked in the Gallery or Storyboard. Shows the price first.">Rasterize selected (0)</button>
+          <button class="btn danger hidden" id="btn-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <div class="card" id="card-more">
+        <div class="card-head"><span class="num">8</span><h2>Check files and Resolve</h2></div>
+        <div class="alist">
+          <div class="arow"><button class="btn" id="btn-parse" disabled>Check Files Only</button><p class="adesc">Checks your shot files and reports problems. It does not create or change any content.</p></div>
+          <div class="arow"><button class="btn" id="btn-export">Export Resolve Data</button><p class="adesc">Writes the timeline, markers, subtitles and a short instructions file so you can quick-import everything into DaVinci Resolve once your content has been parsed.</p></div>
+          <div class="arow"><button class="btn" id="btn-png">Make Resolve-ready PNGs</button><p class="adesc">Converts the text-based SVG placeholder images into PNGs, because Resolve cannot import SVG. They go on the timeline as placeholders.</p></div>
+          <div class="arow"><button class="btn" id="btn-titles">Install Titles Into Resolve</button><p class="adesc">Installs your text slides as editable text titles (Fusion titles) in Resolve, so your created titles and credits are ready to drop in. Restart Resolve afterwards.</p></div>
+          <div class="arow"><button class="btn" id="btn-open-exports">Open Resolve Export Folder</button><p class="adesc">Have your text, images, dialog and effects ready? This opens the export folder so the files are easy to find when you import into Resolve.</p></div>
+          <div class="arow"><button class="btn" id="btn-feedback">Import Resolve EDL…</button><p class="adesc">When the project is finished, export an EDL from Resolve and read it here. CAP sees which of its files you actually used and scores them, so your taste shapes future results over time.</p></div>
+          <div class="arow"><button class="btn" id="btn-open-titles">Open Resolve Installed Titles</button><p class="adesc">After you finish the project and import your EDL, this opens the Titles folder where CAP installed your titles. Delete only the folder named after your finished project, inside the CAP folder. Do not delete anything in the main Titles folders, or you will remove Resolve's own installed and default titles.</p></div>
+        </div>
+        <label class="check opt"><input type="checkbox" id="chk-stretch"> Stretch each shot to its recorded dialog when exporting <span class="muted">(picture follows voice: a shot becomes as long as its dialog, later shots move to follow; shot file names keep their original times)</span></label>
+      </div>
+
+      <div class="card hidden" id="card-progress">
+        <div class="card-head"><h2 id="progress-title">Progress</h2><span class="row"><button class="btn danger hidden" id="btn-stop">Stop now</button><span id="progress-state" class="chip"></span></span></div>
+        <div id="stop-hint" class="note bad hidden">Google keeps returning errors. Pressing <b>Stop now</b> is safe: finished assets are kept and you can run again later.</div>
+        <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-n" id="st-scanned">0</div><div class="stat-l">Files scanned</div></div>
+          <div class="stat"><div class="stat-n" id="st-processed">0</div><div class="stat-l">Files processed</div></div>
+          <div class="stat"><div class="stat-n" id="st-generated">0</div><div class="stat-l">Assets generated</div></div>
+          <div class="stat err"><div class="stat-n" id="st-errors">0</div><div class="stat-l">Errors</div></div>
+        </div>
+        <div id="progress-errors" class="errors hidden"></div>
+        <div class="row hidden" id="progress-diag"><button class="btn" id="btn-diag">Copy diagnostics</button><button class="btn" id="btn-clear" title="Dismiss this panel and start fresh">Clear</button><span class="muted small">Copies your version, an engine check and the last log to the clipboard (your key and file paths are removed). Paste it into a GitHub issue.</span></div>
+        <div id="run-summary" class="summary-card hidden"></div>
+        <div id="progress-note" class="note hidden"></div>
+        <div class="row hidden" id="progress-after"><button class="btn primary" id="btn-view-gallery">View in Gallery</button><button class="btn" id="btn-view-timeline">View Storyboard</button></div>
+        <details><summary>Show log</summary><pre id="log"></pre></details>
+      </div>
+    </section>
+
+    <!-- SHOTLIST -->
+    <section class="page" id="page-shotlist">
+      <div class="page-head"><h1>Script: Shotlist</h1><div class="row"><button class="btn" id="btn-sl-open">Open Folder</button><button class="btn" id="btn-sl-refresh">Refresh</button></div></div>
+      <div class="minibar" id="mini-shotlist"></div>
+      <p class="muted">Every shot file in your input folder with its AI prompt. Click a shot to see everything about it. Nothing is sent anywhere until you press the button above.</p>
+      <div id="sl-empty" class="empty hidden">Choose a script above, or a folder of shot files on Settings &amp; Generate, first.</div>
+      <div id="sl-body" class="hidden">
+        <div class="row"><input type="search" id="sl-search" placeholder="Search shots, prompts, script…"><span id="sl-count" class="muted small"></span></div>
+        <div id="sl-extras" class="muted small"></div>
+        <div id="sl-list" class="sl-list"></div>
+      </div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="page" id="page-timeline">
+      <div class="page-head"><h1>Visuals: Storyboard</h1><div class="row"><button class="btn" id="btn-tl-refresh">Refresh</button><button class="btn" id="btn-tl-sheet" title="Opens a printable storyboard sheet (pictures, times, dialog with players, a checklist) in your browser. Print it to PDF to share.">Open storyboard sheet</button><button class="btn" id="btn-tl-raster" disabled>Rasterize selected (0)</button><button class="btn primary" id="btn-tl-export">Export Resolve Data</button><label class="check" title="Same setting as step 8 on Settings &amp; Generate"><input type="checkbox" id="chk-stretch-tl"> Stretch to dialog</label></div></div>
+      <div class="minibar" id="mini-timeline"></div>
+      <p class="muted">Built from the file names in your input folder (<code>NNN_HH-MM-SS_name</code>). Pictures are made when you press the generate button above (or on Settings &amp; Generate).</p>
+      <div id="tl-empty" class="empty hidden">Choose an input folder on Settings &amp; Generate first.</div>
+      <div id="tl-body" class="hidden">
+        <div class="stats four" id="tl-stats"></div>
+        <div class="strip" id="tl-strip"></div>
+        <div class="legend"><span class="dot have"></span> asset exists <span class="dot miss"></span> missing</div>
+        <div id="tl-list" class="tl-list"></div>
+      </div>
+    </section>
+
+    <!-- AUDIO: DIALOG -->
+    <section class="page" id="page-audiodialog">
+      <div class="page-head"><h1>Audio: Dialog</h1><div class="row"><button class="btn" id="btn-ad-refresh">Refresh</button></div></div>
+      <div class="minibar" id="mini-audiodialog"></div>
+      <div id="ad-plan" class="muted small"></div>
+      <div id="ad-voices" class="card hidden"></div>
+      <div id="ad-empty" class="empty hidden">No dialog files yet. Press <b>Generate dialog audio</b> above: the script is parsed into spoken lines first, then recorded with ElevenLabs.</div>
+      <div id="ad-reparse" class="row hidden"><button class="btn" id="btn-ad-reparse" disabled>Reparse ticked (0)</button><button class="btn" id="btn-ad-none" type="button">Clear ticks</button><span class="muted small">Remakes ONLY the ticked lines (uses credits). Without ticks, Generate makes only lines that have no audio yet.</span></div>
+      <div id="ad-list" class="audio-list"></div>
+    </section>
+
+    <!-- AUDIO: FX -->
+    <section class="page" id="page-audiofx">
+      <div class="page-head"><h1>Audio: FX</h1><div class="row"><button class="btn" id="btn-af-refresh">Refresh</button></div></div>
+      <div class="minibar" id="mini-audiofx"></div>
+      <div id="af-plan" class="muted small"></div>
+      <div id="af-empty" class="empty hidden">No sound-effect files yet. Press <b>Generate sound FX audio</b> above: the script is searched for sounds first, then they are made with ElevenLabs.</div>
+      <div id="af-reparse" class="row hidden"><button class="btn" id="btn-af-reparse" disabled>Reparse ticked (0)</button><button class="btn" id="btn-af-none" type="button">Clear ticks</button><span class="muted small">Remakes ONLY the ticked effects (uses credits).</span></div>
+      <div id="af-list" class="audio-list"></div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="page" id="page-gallery">
+      <div class="page-head"><h1>Asset gallery</h1><div class="row"><button class="btn" id="btn-gal-open">Open Asset Folder</button><button class="btn" id="btn-gal-refresh">Refresh</button></div></div>
+      <div class="toolbar">
+        <div class="chips" id="gal-filters"></div>
+        <input id="gal-search" type="search" placeholder="Search assets">
+        <select id="gal-sort"><option value="name">Name</option><option value="rating">Rating</option><option value="new">Newest</option></select>
+      </div>
+      <div class="row raster-bar">
+        <span class="muted small" id="gal-raster-count">Tick <b>Rasterize</b> on the cards you want as paid images.</span>
+        <button class="btn" id="btn-gal-selall" type="button">Select all shown</button>
+        <button class="btn" id="btn-gal-selnone" type="button">Clear selection</button>
+        <button class="btn primary" id="btn-gal-raster" type="button" disabled>Rasterize selected (0)</button>
+      </div>
+      <div id="gal-empty" class="empty hidden">No assets in the output folder yet.</div>
+      <div id="gal-grid" class="grid"></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section class="page" id="page-analytics">
+      <div class="page-head"><h1>Analytics</h1><button class="btn" id="btn-an-refresh">Refresh</button></div>
+      <div id="an-body"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <h1>Settings</h1>
+      <div class="card" id="card-model">
+        <h2>Gemini model</h2>
+        <p class="muted small">Google retires and adds models often. This list comes straight from Google for your key, so you never need a software update. <b>Auto</b> picks the best working model for you and remembers it.</p>
+        <div class="row">
+          <select id="sel-model" aria-label="Gemini model"><option value="auto">Auto (recommended)</option></select>
+          <button class="btn" id="btn-model-refresh">Refresh list from Google</button>
+          <button class="btn" id="btn-model-test">Test top models</button>
+        </div>
+        <div id="model-msg" class="note hidden"></div>
+        <div class="row hidden" id="model-diag"><button class="btn" id="btn-diag-model">Copy diagnostics</button></div>
+        <p class="muted small">Google's list cannot say which models are free. "Test top models" makes one tiny call to each of the best four, and marks the ones that actually work on your plan (<b>works</b>) or have no free quota (<b>no free quota</b>).</p>
+      </div>
+      <div class="card" id="card-providers">
+        <h2>AI providers (text and images)</h2>
+        <p class="muted small"><b>Text</b> (SVG graphics, script planning, captions) can use Gemini, Claude or OpenAI. <b>Raster images</b> can use Gemini or OpenAI. <b>Claude cannot make images</b> on any plan. A claude.ai subscription is not an API key: Claude here needs an API key from console.anthropic.com, billed separately.</p>
+        <div id="prov-body"></div>
+        <div id="prov-msg" class="note hidden"></div>
+      </div>
+      <div class="card" id="card-eleven">
+        <h2>ElevenLabs (audio: dialog and sound FX)</h2>
+        <p class="muted small">Make a key at elevenlabs.io (profile, API keys). Give it access to <b>Text to speech</b>, <b>Sound effects</b> and <b>Voices (read)</b>. The key is stored encrypted on this computer and sent only to ElevenLabs. Dialog uses model <code>eleven_v4</code> so tags like [whispers] work.</p>
+        <div id="eleven-body"></div>
+        <div id="eleven-msg" class="note hidden"></div>
+      </div>
+      <div class="card" id="card-backup">
+        <h2>Backup and restore</h2>
+        <p class="muted small">Saves your folders, style, provider and model choices, voice choices and Rasterize ticks to one small file you can keep. <b>API keys are never included</b>, so a backup is safe to store anywhere. Restoring puts those choices back and reloads the window.</p>
+        <div class="row"><button class="btn" id="btn-backup-save" type="button">Back up my settings…</button><button class="btn" id="btn-backup-restore" type="button">Restore from a backup…</button></div>
+        <div id="backup-msg" class="note hidden"></div>
+      </div>
+      <div class="card" id="card-imgmodel">
+        <h2>Image model (Nano Banana)</h2>
+        <p class="muted small">Only used when <b>Also generate raster images (PNG)</b> is on, and only if your Google plan includes image quota. "Nano Banana" is Google's name for its Gemini image models. <b>Auto</b> picks the best one your key can see.</p>
+        <div class="row"><select id="sel-imgmodel" aria-label="Image model"><option value="auto">Auto (recommended)</option></select></div>
+        <p class="muted small">This list is for Gemini. To use OpenAI for images, pick it under <b>AI providers</b> below.</p>
+      </div>
+      <div class="card"><h2>Project style</h2><p class="muted small" id="path-project_style"></p><div id="form-project_style"></div></div>
+      <div class="card"><h2>Approved sources</h2><p class="muted small" id="path-approved_sources"></p><div id="form-approved_sources"></div></div>
+      <div class="card"><h2>Brand style card</h2><p class="muted small">The short rules sent with every asset when Style context is on. Every line costs tokens on every asset: keep it tight. Your full documents are never loaded.</p><p class="muted small" id="path-brand_card"></p><div id="form-brand_card"></div></div>
+      <div class="card"><h2>This installation</h2><dl class="kv" id="about-install"></dl></div>
+    </section>
+    <!-- ABOUT -->
+    <section class="page" id="page-about">
+      <div class="tabs" id="about-tabs" role="tablist" aria-label="About">
+        <button class="tab active" type="button" role="tab" id="about-tab-main" data-tab="main" aria-selected="true">Original creator</button>
+      </div>
+      <div id="about-pane-main" role="tabpanel">
+        <div class="card about-hero">
+          <div class="eyebrow">Open-source gift to the creator community</div>
+          <div class="about-hero-row">
+            <div>
+              <h1>H-Med on YouTube</h1>
+              <p><b>H-Med.tv (The Hypothetical Medical Company)</b> combines research-led documentary explainers, medical &amp; wellness education, and creator collaborations. We built the <b>Creator Asset Pipeline</b> and released it under the MIT License as a free gift so independent editors and creators everywhere can turn scripts into verifiable, broadcast-ready timelines without expensive studio lock-in.</p>
+            </div>
+            <div class="about-btns">
+              <button class="btn primary" id="about-link">Visit H-Med on YouTube (@HypotheticalMed)</button>
+              <button class="btn primary" id="about-more-btn" aria-expanded="false" aria-controls="about-more">More about H-Med</button>
+            </div>
+          </div>
+        </div>
+        <div class="card about-why" id="about-why">
+          <h2>Why this tool exists, and how it works</h2>
+          <p>H-Med is an independent media and activism channel producing educational and entertainment content through original productions and creator collaborations. We&rsquo;re a small team with one director/editor, a couple of writers, and day jobs that keep us pretty busy. We built this AI-assisted tool to speed up one of the most time-consuming parts of video production: turning a written script into a visual storyboard.</p>
+          <p>Here&rsquo;s how it works: The program takes a script, separates the spoken dialogue from stage directions, sources, and production notes, then breaks the dialogue into individual segments. It generates placeholder images, graphics, text, charts, and other visual elements to represent each segment. It then packages everything into a DaVinci Resolve-ready project, complete with sequentially organized, timecoded assets. You can even generate AI images using tools such as Nano Banana to help visualize scenes before filming or sourcing footage.</p>
+          <p>Think of it as a storyboard that builds itself directly into your editing timeline. Place your recorded footage on Video Track 1, use the generated visuals on Track 2 as your B-roll roadmap, and replace each placeholder with actual footage, graphics, or properly sourced media. The generated assets are temporary guides, not finished content. If you publish them without replacing them, you&rsquo;re essentially releasing AI slop! The real value is having a rough-edit storyboard already laid out, turning the editing process into a much faster, more organized visual checklist.</p>
+        </div>
+        <div id="about-more" class="hidden">
+          <div class="about-more-bar"><span class="muted small">More about H-Med</span><button class="modal-x about-x" id="about-more-x" type="button" aria-label="Close and go back to how the tool works" title="Close">&times;</button></div>
+      <div class="card about-what" id="about-what">
+          <h2>What is H-Med?</h2>
+          <p>H-Med is a cannabis advocacy and media brand on a mission to reduce stigma and change the way people think about cannabis. We create a mix of educational and entertainment content, exploring everything from cannabis science, medicine, and history to culture, humor, and everyday experiences. Just as importantly, we share real stories from our viewers, creators, patients, and members of the community&mdash;because sometimes hearing another person&rsquo;s experience can change a perspective more than any statistic. Our goal is to inform, entertain, encourage open-minded conversations, and help people see the human side of cannabis.</p>
+        </div>
+      <div class="two">
+        <div class="card">
+          <h2>How H-Med Works With Creators</h2>
+          <p><b>100% Content Reinvestment Model:</b> Channel proceeds are dedicated to funding research, creator collaborations, and open production tools rather than gatekeeping.</p>
+          <p><b>Full Credit &amp; Retained Rights:</b> Collaborators (writers, presenters, artists, photographers, and musicians) are credited in every video where their work appears and retain full rights to use and monetize their own submissions.</p>
+          <p><b>Preview &amp; Recut Approval:</b> Contributors receive preview access and can request a recut or context adjustment before publication, with explicit permission required before reusing material in another project.</p>
+        </div>
+        <div class="card">
+          <h2>Editorial Principles: Positive Proximity &amp; No-Negativity Pledge</h2>
+          <p><b>Positive Proximity:</b> People reconsider entrenched views when they encounter honest, relatable stories from people they trust.</p>
+          <p><b>No-Negativity Pledge:</b> We never humiliate patients, critics, or interviewees. Skeptical questions are treated fairly and answered with transparent primary sources and <code>#Pause2Read</code> citations.</p>
+          <p><b>Free-Tier-First Engineering:</b> SVG graphics, Resolve markers and EDL screen-time tracking run locally or on free-tier Gemini models. Optional raster images need paid Gemini quota and stay off until you turn them on.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>The H-Med OCEAN Framework</h2>
+        <div class="ocean">
+          <div class="ocean-card oc-o"><div class="oc-head"><span class="oc-badge">O</span><b>Outreach</b></div><p>Make useful, research-grounded stories accessible beyond existing circles so newcomers feel welcomed.</p></div>
+          <div class="ocean-card oc-c"><div class="oc-head"><span class="oc-badge">C</span><b>Community</b></div><p>Create an open space for honest dialogue, fan art, independent journalism, and collaborative video production.</p></div>
+          <div class="ocean-card oc-e"><div class="oc-head"><span class="oc-badge">E</span><b>Education</b></div><p>Explain science, medical context, law, and history in clear everyday language backed by <code>#Pause2Read</code> citations.</p></div>
+          <div class="ocean-card oc-a"><div class="oc-head"><span class="oc-badge">A</span><b>Advocacy</b></div><p>Pair hard primary-source evidence with real human experiences to support informed public policy conversations.</p></div>
+          <div class="ocean-card oc-n"><div class="oc-head"><span class="oc-badge">N</span><b>Normalization</b></div><p>Replace tired stereotypes with the full, dignified human reality of patients, creators, researchers, and everyday people.</p></div>
+        </div>
+      </div>
+        </div>
+        <p class="muted small">Creator Asset Pipeline is released under the Apache License 2.0 (see LICENSE and NOTICE). The original creator's attribution on this page must be kept in copies and forks. Generated assets are starting points, not finished work.</p>
+      </div>
+      <div id="about-pane-contrib" class="hidden" role="tabpanel"></div>
+    </section>
+  </main>
+  <div id="preflight" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pf-title">
+    <div class="modal-card">
+      <h2 id="pf-title">Ready to record?</h2>
+      <ul id="pf-list" class="pf-list"></ul>
+      <p class="muted small" id="pf-note"></p>
+      <div class="row"><button class="btn primary" id="pf-go" type="button">Record now</button><button class="btn" id="pf-cancel" type="button">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-x" id="modal-x">×</button><div id="modal-body"></div></div></div>
+<div id="toasts"></div>
+<script src="forms.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

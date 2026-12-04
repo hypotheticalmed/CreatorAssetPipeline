@@ -1,0 +1,6 @@
+{
+  "_readme": "Forks and contributors: add yourself to the 'contributors' list below (one entry = one tab on the About page). Keep the original creator's tab (it is built into the app) intact. Links must start with https://",
+  "placeholder": "This is a placeholder. Whenever additional contributors update this app, we ask that you leave the original creator's About tab intact and add your own link and information in a new tab here. That way every contributor can share their own reasons and links, and future users can see who built on this tool and why.",
+  "contributors": [],
+  "built_with": "We are not software designers or coders; this entire app was built using Claude with very limited knowledge of coding from the creator. We encourage the community of YouTube creators to refine and update this app, and feel free to update or fork it into other situational variations of what this app does for storytelling. This page in the app is where you can put what you intended to create and why, share your work, and add anything to the app in exchange for what you've helped refine."
+}

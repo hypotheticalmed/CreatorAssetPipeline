@@ -1,0 +1,7 @@
+002_00-00-12_mission-title
+Time: 00:00:00 - 00:00:12
+Visual type: Title card
+Why: Mission.
+
+AI prompt:
+A specific, concrete prompt for 002_00-00-12_mission-title.

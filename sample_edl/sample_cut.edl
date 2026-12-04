@@ -1,0 +1,11 @@
+TITLE: CAP sample cut
+FCM: NON-DROP FRAME
+
+001  AX       V     C        00:00:00:00 00:00:03:00 01:00:00:00 01:00:03:00
+* FROM CLIP NAME: 004_00-00-36_collaboration-steps.svg
+
+002  AX       V     C        00:00:00:00 00:00:02:15 01:00:03:00 01:00:05:15
+* FROM CLIP NAME: 007_00-01-12_story-count-chart.svg
+
+003  AX       V     C        00:00:00:00 00:00:04:00 01:00:05:15 01:00:09:15
+* FROM CLIP NAME: 001_00-00-00_opening-question.png

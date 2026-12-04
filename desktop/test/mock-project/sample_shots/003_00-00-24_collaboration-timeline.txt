@@ -1,0 +1,7 @@
+003_00-00-24_collaboration-timeline
+Time: 00:00:00 - 00:00:12
+Visual type: Timeline
+Why: Process.
+
+AI prompt:
+A specific, concrete prompt for 003_00-00-24_collaboration-timeline.

@@ -1,0 +1,34 @@
+config/config.json
+__pycache__/
+*.pyc
+.venv/
+output/
+*.log
+cap_run_log.jsonl
+
+# Never commit real project work or generated output
+projects/
+dist/
+build/
+*.spec
+sample_shots/*.png
+sample_shots/*.svg
+sample_shots/*.meta.json
+sample_shots/*.score.json
+sample_shots/*.csv
+sample_shots/*.srt
+sample_shots/*.edl
+sample_shots/feedback.json
+sample_shots/factcheck.json
+sample_shots/sources.html
+sample_shots/summary.txt
+
+# dashboard / build output
+desktop/node_modules/
+desktop/release/
+desktop/engine/
+dist/
+build/
+# your real brand card describes a real brand: publish brand_card.example.json instead
+config/brand/brand_card.json
+config/model_cache.json

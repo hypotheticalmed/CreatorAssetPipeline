@@ -1,0 +1,19 @@
+{
+  "gemini_api_key": "YOUR_KEY_HERE",
+  "provider": "gemini",
+  "text_model": "auto",
+  "fallback_text_models": [],
+  "image_model": "auto",
+  "image_generation_enabled": false,
+  "cost_per_image_usd": 0.039,
+  "generate_every_shot": true,
+  "max_retries": 2,
+  "seconds_between_requests": 7,
+  "image_provider": "gemini",
+  "anthropic_model": "claude-sonnet-5-5",
+  "openai_text_model": "gpt-4.1-mini",
+  "openai_image_model": "auto",
+  "image_quality": "medium",
+  "anthropic_api_key": "YOUR_KEY_HERE",
+  "openai_api_key": "YOUR_KEY_HERE"
+}

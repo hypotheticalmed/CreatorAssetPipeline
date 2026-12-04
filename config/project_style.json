@@ -1,0 +1,17 @@
+{
+  "channel_type": "Documentary",
+  "visual_style": "Authentic",
+  "pace": "Medium",
+  "target_resolution": "3840x2160",
+  "fps": 30,
+  "timeline_start_tc": "01:00:00:00",
+  "preferred_image_formats": [
+    "png",
+    "svg"
+  ],
+  "style_suffix": "Documentary look, natural light, authentic and unpolished, no stock-photo gloss, no text unless specified.",
+  "negative_notes": "No watermarks, no logos, no distorted text, no uncanny faces.",
+  "brand_context": {
+    "enabled": true
+  }
+}

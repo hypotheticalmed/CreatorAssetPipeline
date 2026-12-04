@@ -1,0 +1,112 @@
+{
+  "version": "2026-11-22.1",
+  "name": "H-Med.tv",
+  "note": "Compiled brand card. THIS file is what the program loads; the full dossier and onboarding brief are never read at runtime. Edit here. Every line costs tokens on every asset, so keep rules short and only add what changes the output.",
+  "sources": [
+    "H-Med AI Video Editing & B-roll Direction Brief (dossier, Sept 2026)",
+    "H-Med.TV AI Director / Editor Onboarding Reference (Sept 2026)"
+  ],
+  "core": {
+    "identity": "H-Med.tv: cannabis education + entertainment. Rigorous science, responsible reporting, engaging storytelling. Tone: smart, curious, welcoming, slightly playful. Never preachy, fearmongering, angry, or stoner-caricature.",
+    "palette": {
+      "primary_green": "#119B15",
+      "neon_green_highlight": "#19E01E",
+      "purple_complement": "#9B1197",
+      "red_highlight": "#9B1511",
+      "blue_match": "#15119B"
+    },
+    "look": "Light/white background for educational graphics; deep green headlines; gold/red accents used sparingly; big bold condensed headlines, concise labels, strong hierarchy, generous negative space; simple diagrams and icons over paragraphs; botanical + science/medical + fine-line tech motifs; glow on one key object only. Brand colours for most work; break the palette deliberately only for emphasis or a pattern interrupt.",
+    "rules": [
+      "Never fabricate data, studies, quotes, headlines, documents or logos. If a number or source is not given, use a placeholder such as XX% or [SOURCE].",
+      "Never depict AI-generated people as real patients, experts, interviewees or historical figures. Mark conceptual or artistic visuals as illustrations.",
+      "No fearmongering or horror-style medical imagery, no mocking people, no panic faces. Do not default to stoner stereotypes or to cannabis close-ups in every frame.",
+      "No medical claims, dosages, safety assurances or legal conclusions in graphics unless they appear in the provided script or facts.",
+      "One main idea per graphic. Short text. Keep clear margins. No flashing, strobing or glitch overload.",
+      "Evidence graphics (#Pause2Read): show source name and date, large legible text, built to be held on screen.",
+      "Generic branding only: no real outlet names or logos, no invented H-Med logo. Headline font is a placeholder: bold condensed sans-serif with a system-safe fallback stack.",
+      "Frame for 16:9, 3840x2160 target."
+    ]
+  },
+  "aliases": {
+    "graph": "chart",
+    "still-image": "image",
+    "stock-footage": "video",
+    "b-roll": "video",
+    "animated-background": "video",
+    "on-screen-text": "title-card",
+    "animated-graphic": "infographic",
+    "social-post": "website-mockup"
+  },
+  "by_type": {
+    "chart": "Real data only. Keep axis labels, units, sample size, date and caveats. Axis starts at zero unless stated. Direct labels, one takeaway, source line bottom-left.",
+    "timeline": "Chronological left to right. Use only dates given. One event per node, six words or fewer. Mark approximate dates. Add a source line.",
+    "news-headline": "Generic fictional masthead unless real, sourced headline text is provided. Keep headline and date as separate editable text layers.",
+    "infographic": "Icon-led, at most three groups, each group its own <g id> so it can be revealed step by step.",
+    "title-card": "Border colour by OCEAN pillar when the shot names one: Outreach ocean blue, Community cherry red, Education emerald green #119B15, Advocacy amber orange, Normalization gold. Big condensed headline plus one short subtitle.",
+    "lower-third": "Name on line one, role on line two. Bottom-left safe area, transparent background, thin green accent bar. Credit contributors.",
+    "quote-card": "Quote only if given verbatim with its source; otherwise a [QUOTE] placeholder. Attribution line required.",
+    "comparison": "Claim versus evidence layout. Treat both sides fairly. No ridicule.",
+    "map": "Label what is shown. Regions and dates only as given.",
+    "diagram": "Label conceptual diagrams as illustrations. Molecules or receptors only when accurate to the spoken point; never as decoration that implies proof.",
+    "callout": "One large figure or phrase, small caption, source line.",
+    "icon": "Simple line icon, brand green, transparent background.",
+    "website-mockup": "Generic interface. No real platform names or logos.",
+    "image": "Photographic documentary look with a specific subject, place and light. If an exact match is impossible, use a neutral illustrative treatment. No readable invented text.",
+    "video": "Describe a specific subject, location and era with shot variety (wide, medium, detail). Must match the script. Avoid generic cannabis stock imagery."
+  },
+  "by_series": {
+    "cannabliss": {
+      "label": "CannaBliss (relaxation ambience)",
+      "text": "Calm, slow, long stable nature or cosmic scenes. Keep one theme per episode (waterfall, rain, campfire, beach, nebula). No text, statistics or product shots. No strobing or sudden brightness shifts."
+    },
+    "cannacalm_safe": {
+      "label": "CannaCalm / S.A.F.E. (calming support)",
+      "text": "Soft gradients, warm natural light, slow abstract forms, grounding imagery. No harsh red warnings, no distress as spectacle, never imply medical care. Onset or duration graphics only if the script verifies them."
+    },
+    "craft": {
+      "label": "C.R.A.F.T. (creativity)",
+      "text": "Stimulating but legible geometry and flow imagery. Not medical. Label as visualization."
+    },
+    "games_eee": {
+      "label": "G.A.M.E.S. / Elevation Escalation (immersive)",
+      "text": "Experienced audience only. Surreal, spatial, geometric, cosmic-to-atomic imagery, beat-friendly motion. Label artistic visualizations. Never for first-time or medical content."
+    },
+    "no_high": {
+      "label": "No-High medical cannabis",
+      "text": "Clinical but approachable: checklists, consultation imagery, label close-ups. Ratio or dosage graphics only if sourced. Never risk-free, never universal."
+    },
+    "high_deas": {
+      "label": "High-Deas / Budd-E (playful explainers)",
+      "text": "Playful, witty, historical juxtaposition, visual metaphor. Facts stay accurate. Do not draw Budd-E unless approved artwork is supplied; never invent his design."
+    },
+    "documentary": {
+      "label": "TLDR: Cannabis / education / Higher Science",
+      "text": "Documentary grammar: archival material, maps, timelines, source documents, claim-versus-evidence contrast. Present opposing views fairly. Verify date, source and context."
+    },
+    "interviews": {
+      "label": "Interviews and personal stories",
+      "text": "Contributor-centred. Clean lower thirds and credits. No surnames, addresses or personal details unless approved. Visuals must not change the meaning of what was said."
+    },
+    "shorts_myth": {
+      "label": "Short-form (Terp Talk, Mythbusters, Proverbs)",
+      "text": "Claim-versus-evidence layouts, text-led quote cards, labeled macro botanical detail for terpene topics."
+    }
+  },
+  "resolve": {
+    "_note": "For resolve:export only. Never injected into generation prompts.",
+    "timeline": "4K or better, DaVinci Wide Gamut, 30 fps unless there is a creative reason to differ.",
+    "markers": [
+      "Presenter / A-roll anchor markers: story and pacing recommendations only, not auto-generated content.",
+      "Music suggestions: one marker colour, recommendation in the marker description.",
+      "FX / foley: a lighter shade of the music colour, reason in the description.",
+      "Use the same file naming format for any audio or foley assets."
+    ],
+    "assets": "Do not rename or reorganize source media. Keep license and source notes with generated assets."
+  },
+  "unconfirmed": [
+    "Official fonts, logo rules, lower-third and thumbnail templates",
+    "Whether OCEAN thumbnail border colours are still active",
+    "Series that are actively publishing (all named series are documented concepts)",
+    "Export preset beyond the 4K / wide gamut / 30 fps working assumption"
+  ]
+}
