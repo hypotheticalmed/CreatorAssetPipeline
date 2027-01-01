@@ -80,6 +80,19 @@ def read_script(path: str) -> str:
     raise IngestError(f"Cannot read '{ext}' files. Use .txt, .md, .docx or .pdf.")
 
 
+def read_script_raw(path: str) -> str:
+    """Like read_script but .md/.txt are read as written (no markdown stripping), so [CUE] lines survive."""
+    p = Path(path)
+    if p.suffix.lower() in {".txt", ".md", ".markdown", ".text"}:
+        raw = p.read_bytes()
+        for enc in ("utf-8-sig", "cp1252", "latin-1"):
+            try:
+                return raw.decode(enc)
+            except UnicodeDecodeError:
+                continue
+    return read_script(path)
+
+
 def _read_docx(p: Path) -> str:
     ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
     try:

@@ -134,6 +134,7 @@ function registerIpc() {
     return r.canceled ? null : r.filePaths[0];
   });
 
+  const CUE_RE = /^\s*\[\s*(AT|PAUSE|CHAPTER|SCENE|VOICE|PACE|FX|MUSIC|AMBIENCE|CARD|LOWER-THIRD|BAR|HIGHLIGHT|TIP|CAPTION|CALLOUT|BROLL|TRANSITION|STYLE|REPEAT|NOTE|TODO|SOURCE|DISCLAIMER|COUNTDOWN)\b[^\]]*\]\s*\S?/im;
   // Accepts a dropped path. A folder is used as-is; a file means "use its folder".
   handle('shots:inspect', (p) => {
     if (!p || !fs.existsSync(p)) throw new Error('That path no longer exists');
@@ -142,7 +143,9 @@ function registerIpc() {
     // A single file that is not itself a shot file (NNN_HH-MM-SS_name.txt) is a script to turn into shots.
     if (!isDir && SCRIPT_EXT.includes(ext) && !new RegExp(cfg.shotFilePattern, 'i').test(path.basename(p))) {
       const base = path.basename(p, ext);
-      return { kind: 'script', file: p, name: path.basename(p), ext, defaultOut: path.join(path.dirname(p), base + '_CAP'), ...settingsScript() };
+      let cue = false;
+      if (['.md', '.txt'].includes(ext)) { try { cue = CUE_RE.test(fs.readFileSync(p, 'utf8').slice(0, 400000)); } catch (e) { /* unreadable: treated as a plain script */ } }
+      return { kind: 'script', file: p, name: path.basename(p), ext, cue, defaultOut: path.join(path.dirname(p), base + '_CAP'), ...settingsScript() };
     }
     const folder = isDir ? p : path.dirname(p);
     // Everything lives in <folder>/CAP_Media (shots, assets) and <folder>/CAP_Processed (Resolve files, notes). An older folder is copied in.
@@ -164,6 +167,57 @@ function registerIpc() {
   handle('script:pick', async () => {
     const r = await dialog.showOpenDialog(win, { title: 'Choose your script', properties: ['openFile'], filters: [{ name: 'Scripts', extensions: ['txt', 'md', 'docx', 'pdf'] }, { name: 'All files', extensions: ['*'] }] });
     return r.canceled ? null : r.filePaths[0];
+  });
+  // ---- Script Studio (v1.0.78): cue scripts, table view, 3-column import ----
+  const studioKnown = new Set();
+  const studioTmp = () => { const d = path.join(app.getPath('temp'), 'cap-studio'); fs.mkdirSync(d, { recursive: true }); return d; };
+  const lastLine = (lines, tag) => { const ln = [...lines].reverse().find((l) => l.startsWith(tag + ' ')); return ln ? JSON.parse(ln.slice(tag.length + 1)) : null; };
+  handle('studio:preview', async (text, wpm) => {
+    const f = path.join(studioTmp(), 'preview.md');
+    fs.writeFileSync(f, String(text || '').slice(0, 2000000), 'utf8');
+    const { lines } = await jobs.callEngine(['cues-preview', f, '--wpm', String(Math.min(300, Math.max(60, parseInt(wpm, 10) || 150)))], {}, 30000);
+    return lastLine(lines, 'CAP_CUES') || { rows: [], warnings: ['The preview returned nothing.'], cueCounts: {}, words: 0, shots: 0 };
+  });
+  handle('studio:open', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Open a script', properties: ['openFile'], filters: [{ name: 'Scripts', extensions: ['md', 'txt'] }] });
+    if (r.canceled) return null;
+    const f = r.filePaths[0];
+    if (fs.statSync(f).size > 4 * 1024 * 1024) throw new Error('That file is too large for the Studio (4 MB limit).');
+    studioKnown.add(f);
+    return { path: f, name: path.basename(f), text: fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '') };
+  });
+  handle('studio:import', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Import a 3-column script (Timecode | Dialog | Cue cards)', properties: ['openFile'], filters: [{ name: '3-column scripts', extensions: ['docx', 'pdf', 'txt'] }] });
+    if (r.canceled) return null;
+    const out = path.join(studioTmp(), 'import.md');
+    try { fs.unlinkSync(out); } catch (e) { /* none */ }
+    const { lines } = await jobs.callEngine(['cues-import', r.filePaths[0], '--out', out], {}, 120000);
+    const info = lastLine(lines, 'CAP_CUEIMPORT');
+    if (!info || !fs.existsSync(out)) throw new Error((lines.slice(-2).join(' ') || 'Nothing could be imported.').slice(0, 300));
+    return { ...info, name: path.basename(r.filePaths[0]), text: fs.readFileSync(out, 'utf8') };
+  });
+  handle('studio:save', async (text, file, saveAs) => {
+    let target = file && studioKnown.has(file) && !saveAs ? file : null;
+    if (!target) {
+      const r = await dialog.showSaveDialog(win, { title: 'Save script', defaultPath: file ? path.basename(file) : 'my_script.md', filters: [{ name: 'Script', extensions: ['md', 'txt'] }] });
+      if (r.canceled || !r.filePath) return null;
+      target = r.filePath;
+    }
+    fs.writeFileSync(target, String(text || ''), 'utf8');
+    studioKnown.add(target);
+    return { path: target, name: path.basename(target) };
+  });
+  const bundled = (name) => [path.join(env.backendDir, name), path.join(env.workspace, name)].find((f) => fs.existsSync(f));
+  handle('studio:sample', () => { const f = bundled('sample_cue_script.md'); if (!f) throw new Error('The demo script is not in this install.'); return fs.readFileSync(f, 'utf8'); });
+  // The private explainer pack lives in <project>/explainer (git-ignored, never bundled), so it only exists on the author's machine.
+  const explainerDir = () => path.join(env.backendDir, 'explainer');
+  handle('ui:get', () => ({ recording: !!settings.get('uiRecording', false), creator: !!settings.get('uiCreator', false), explainer: fs.existsSync(explainerDir()) }));
+  handle('ui:set', (p) => { if (p && p.recording !== undefined) settings.set('uiRecording', !!p.recording); if (p && p.creator !== undefined) settings.set('uiCreator', !!p.creator); return { recording: !!settings.get('uiRecording', false), creator: !!settings.get('uiCreator', false), explainer: fs.existsSync(explainerDir()) }; });
+  handle('studio:explainer', () => {
+    if (!settings.get('uiCreator', false)) throw new Error('Turn on Creator tools in Settings first.');
+    const d = explainerDir();
+    if (!fs.existsSync(d)) return [];
+    return fs.readdirSync(d).filter((n) => /^[\w. -]+\.(md|txt)$/i.test(n)).sort().slice(0, 20).map((n) => ({ name: n, text: fs.readFileSync(path.join(d, n), 'utf8').slice(0, 400000) }));
   });
   handle('shotlist:get', () => ({ ...listShots(inputDir(), cfg.shotFilePattern), inputDir: inputDir() }));
   handle('shotlist:open', async () => { if (!inputDir()) throw new Error('No shot folder chosen yet'); const e = await shell.openPath(inputDir()); if (e) throw new Error(e); });

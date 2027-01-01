@@ -25,6 +25,20 @@ Built by [H-Med.tv (The Hypothetical Medical Company)](https://www.youtube.com/@
 - Gallery buttons: **Regenerate** one shot, **Open in browser** to preview an SVG.
 - File names are never changed. Your shot files are never edited.
 
+## Cue scripts (timed audio, sound FX and graphics at the script phase)
+Write the cues into your script on their own lines, for example:
+
+```
+[AT 0:30]
+[CHAPTER Posture]
+[MUSIC in, soft piano]
+[FX] gentle chime
+[CARD welcome] A 2-Minute Desk Reset
+Start with your feet flat on the floor.
+```
+
+CAP builds the shot list, sound effects, markers and Resolve timeline from the cues, with no AI needed to plan them. The **Script: Studio** page shows your script as plain text or as a table. Your own `.wav` recordings replace the AI voice automatically. Full list of cues: [docs/CUE_SCRIPT_GUIDE.md](docs/CUE_SCRIPT_GUIDE.md); try [sample_cue_script.md](sample_cue_script.md).
+
 ## Install (Windows)
 
 1. Install **Python 3.10+** from python.org (tick "Add python.exe to PATH") and **Node.js 20+** from nodejs.org.

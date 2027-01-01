@@ -49,14 +49,41 @@ def mp3_seconds(path) -> float:
     return len(data) / MP3_BYTES_PER_SEC
 
 
+def wav_seconds(path) -> float:
+    """Length of a PCM .wav (a recorded take). Anything the standard library cannot read falls back to its size at 44.1 kHz 16-bit mono."""
+    import wave
+    try:
+        with wave.open(str(path), "rb") as w:
+            return w.getnframes() / float(w.getframerate() or 44100)
+    except (wave.Error, EOFError, OSError):
+        try:
+            return max(0.0, (Path(path).stat().st_size - 44) / 88200.0)
+        except OSError:
+            return 0.0
+
+
+def clip_seconds(path) -> float:
+    return wav_seconds(path) if str(path).lower().endswith(".wav") else mp3_seconds(path)
+
+
+def audio_path(d: Path, stem: str):
+    """A recorded take (<stem>.wav) wins over the AI voice (<stem>.mp3). None when neither exists."""
+    for ext in (".wav", ".mp3"):
+        if (d / (stem + ext)).exists():
+            return d / (stem + ext)
+    return None
+
+
 def audio_clips(folder: str, kind: str, shot_stems: list[str]) -> list[dict]:
     """Finished clips for the timeline: [{shot, stem, file, seconds}] in shot order; a second speaker (_p2) sorts after the first."""
     d = media_dir(folder) / (DIALOG if kind == DIALOG else FX)
     out = []
-    for p in sorted(d.glob("*.mp3")) if d.exists() else []:
+    seen = set()
+    for p in (sorted(d.glob("*.wav")) + sorted(d.glob("*.mp3"))) if d.exists() else []:
         base = re.sub(r"_p\d+$", "", p.stem)
-        if base in shot_stems:
-            out.append({"shot": base, "stem": p.stem, "file": p, "seconds": mp3_seconds(p)})
+        if base in shot_stems and p.stem not in seen:                       # .wav is listed first, so a recorded take hides the AI take
+            seen.add(p.stem)
+            out.append({"shot": base, "stem": p.stem, "file": p, "seconds": clip_seconds(p)})
     out.sort(key=lambda c: (shot_stems.index(c["shot"]), c["stem"]))
     return out
 
@@ -318,7 +345,7 @@ def list_audio(folder: str, kind: str) -> list[dict]:
         f = _read_fields(p)
         body = f["_body"].replace("Dialog:", "", 1).replace("Sound effect:", "", 1).strip()
         out.append({"stem": p.stem, "speaker": f.get("speaker", ""), "text": body, "time": f.get("time", ""), "duration": f.get("duration", ""),
-                    "est": f.get("estimated audio", ""), "audio": (d / f"{p.stem}.mp3").exists(), "path": str(p)})
+                    "est": f.get("estimated audio", ""), "audio": audio_path(d, p.stem) is not None, "recorded": (d / f"{p.stem}.wav").exists(), "path": str(p)})
     return out
 
 
@@ -329,12 +356,12 @@ def run_audio(folder: str, cfg: dict, *, kind: str = DIALOG, only: list[str] | N
     wpm = int(cfg.get("dialog_wpm", 150))
     if only:
         want = set(only)
-        todo = [i for i in items if i["stem"] in want]
+        todo = [i for i in items if i["stem"] in want and not i.get("recorded")]      # a recorded .wav is never replaced by the AI voice
     else:
         todo = [i for i in items if not i["audio"]]
     est = sum(est_seconds(i["text"], wpm) for i in todo) if kind == DIALOG else sum(float(i["duration"] or 5) for i in todo)
     chars = sum(len(TAG_RE.sub("", i["text"])) for i in todo)
-    summary = {"kind": kind, "files": len(todo), "skipped_existing": len(items) - len(todo) if not only else 0, "est_seconds": round(est, 1),
+    summary = {"kind": kind, "files": len(todo), "skipped_existing": len(items) - len(todo) if not only else 0, "recorded": sum(1 for i in items if i.get("recorded")), "est_seconds": round(est, 1),
                "est_text": fmt_ms(est), "characters": chars, "results": [], "abort_reason": "", "dry_run": dry_run}
     if dry_run or not todo:
         return summary
