@@ -206,6 +206,18 @@ app.whenReady().then(async () => {
     check('node not exposed to the page', await js('typeof require === "undefined" && typeof process === "undefined"'), null);
     check('external links restricted', await js('window.cap.openLink("https://evil.example").then(()=>false).catch(e=>/not allowed/.test(e.message))'), null);
     check('rating path traversal rejected', await js('window.cap.rateAsset("../x", 3).then(()=>false).catch(()=>true)'), null);
+
+    // 11 Script Studio (1.0.78): text/table views, cue preview, creator tools and recording mode toggles
+    await js('window.__cap.go("studio")');
+    check('Creator card hidden by default', await js('document.getElementById("st-creator").classList.contains("hidden")'), null);
+    await js('document.getElementById("chk-creator").click()');
+    check('Creator tools toggle shows the card', await waitFor('!document.getElementById("st-creator").classList.contains("hidden")', 5000), null);
+    await js('document.getElementById("chk-creator").click()');
+    check('Creator tools toggle hides it again', await waitFor('document.getElementById("st-creator").classList.contains("hidden")', 5000), null);
+    await js('document.getElementById("chk-rec").click()');
+    check('Recording mode shows the REC banner and zooms', await waitFor('document.documentElement.classList.contains("rec") && !document.getElementById("rec-banner").classList.contains("hidden")', 5000), null);
+    await js('document.getElementById("chk-rec").click()');
+    check('Recording mode off again', await waitFor('!document.documentElement.classList.contains("rec")', 5000), null);
   } catch (e) {
     check('smoke test ran without exception', false, e && e.stack);
   }

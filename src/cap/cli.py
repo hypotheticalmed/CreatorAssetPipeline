@@ -5,6 +5,7 @@ import argparse
 import os
 import platform
 import sys
+from pathlib import Path
 
 from . import ENGINE, __version__
 from .config import config_dir, load_approved_sources, load_config, load_style
@@ -16,6 +17,14 @@ def _client(cfg):
         return DemoClient()
     from .providers import get_client
     return get_client(cfg)
+
+
+def _is_cue_file(path: str) -> bool:
+    from . import ingest, scriptcues
+    try:
+        return scriptcues.is_cue_script(ingest.read_script_raw(path))
+    except Exception:
+        return False
 
 
 def _print_audio_plan(r: dict) -> None:
@@ -51,6 +60,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     p.add_argument("--dialog", action="store_true", help="also write one dialog text file per speaker turn (CAP_Media/dialog)")
     p.add_argument("--fx", action="store_true", help="also write sound-effect text files (CAP_Media/fx)")
+
+    p = sub.add_parser("cues-preview", help="read a cue script and print its shots, cues and warnings (one JSON line: CAP_CUES). No AI.")
+    p.add_argument("script")
+    p.add_argument("--wpm", type=int, default=150)
+    p = sub.add_parser("cues-import", help="turn a 3-column script (Timecode | Dialog | Cue cards) in .docx, .pdf or .txt into a cue script")
+    p.add_argument("source")
+    p.add_argument("--out", default=None, help="write the cue script here (default: print it)")
+    p.add_argument("--speaker", default="HOST")
 
     p = sub.add_parser("audio-parse", help="write dialog / sound-effect text files from shot files that already exist")
     p.add_argument("folder", help="the CAP_Media folder (or its project folder)")
@@ -425,6 +442,41 @@ def _main(argv=None) -> int:
         if res.get("abort_reason"):
             print("RUN STOPPED:", res["abort_reason"])
             return 2
+    elif a.cmd == "cues-preview":
+        import json as _json
+        from . import ingest, scriptcues
+        print("CAP_CUES " + _json.dumps(scriptcues.preview(ingest.read_script_raw(a.script), wpm=a.wpm)))
+    elif a.cmd == "cues-import":
+        import json as _json
+        from . import scriptcues
+        res = scriptcues.import_table(a.source, speaker=a.speaker)
+        if a.out:
+            Path(a.out).write_text(res["text"], encoding="utf-8")
+        else:
+            print(res["text"])
+        print("CAP_CUEIMPORT " + _json.dumps({k: v for k, v in res.items() if k != "text"} | {"out": a.out or ""}))
+    elif a.cmd == "ingest" and _is_cue_file(a.script):
+        import json as _json
+        from . import ingest, scriptcues
+        text = ingest.read_script_raw(a.script)
+        root = a.out or str(Path(a.script).with_name(Path(a.script).stem + "_CAP"))
+        info = scriptcues.compile_script(text, root, wpm=a.wpm, style=a.style, force=a.force)
+        if a.dialog or a.fx:
+            from . import dialog
+            try:
+                tc = _client(cfg)
+            except Exception:
+                tc = None                       # no key yet: plain text files without delivery tags
+            from .gemini_client import GeminiError
+            try:
+                info["audio"] = dialog.parse_audio_text(info["folder"], cfg, dialog=a.dialog, fx=a.fx, series=(a.style or "general")[:80],
+                                                        client=tc, force=False, tags=tc is not None, log=print)
+            except GeminiError as e:
+                print(f"No usable AI key ({e.kind}): writing plain dialog text without delivery tags. Your [FX] cues are already saved.")
+                info["audio"] = dialog.parse_audio_text(info["folder"], cfg, dialog=a.dialog, fx=a.fx, series=(a.style or "general")[:80],
+                                                        client=None, force=False, tags=False, log=print)
+            _print_audio_plan(info["audio"])
+        print("CAP_INGEST " + _json.dumps(info))
     elif a.cmd == "ingest":
         import json as _json
         from . import ingest

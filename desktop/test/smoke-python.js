@@ -278,6 +278,15 @@ app.whenReady().then(async () => {
     await waitFor('!window.__old && !!window.__cap && !!window.__cap.state.info', 20000);
     await sleep(500);
     check('Get started also starts fresh and opens Settings & Generate', !(await js('window.__cap.state.scan')) && (await js('document.getElementById("page-generate").classList.contains("active")')), null);
+
+    // Script Studio with the real engine (1.0.78)
+    await js('window.__cap.go("studio")');
+    await js('window.__cap.studioLoad("[AT 0:00]\\n[CHAPTER Start]\\n[FX] soft chime\\n[CARD welcome] Hello\\nHi there, welcome.\\n[AT 0:20]\\n[HIGHLIGHT] TWO\\nSecond part.", null)');
+    check('Studio shows stats for a cue script', await waitFor('/shots/.test(document.getElementById("st-stats").innerText)', 8000), await js('document.getElementById("st-stats").innerText'));
+    await js('window.__cap.studioSetView("table")');
+    check('Studio table view lists rows with cue chips', await waitFor('document.querySelectorAll("#st-tbody tr").length >= 2 && document.querySelectorAll("#st-tbody .cue").length >= 3', 8000), await js('document.querySelectorAll("#st-tbody tr").length'));
+    await js('window.__cap.studioSetView("table")'); await sleep(700); await shot('11-studio-table');
+    check('Studio text area hidden in table view and back', (await js('document.getElementById("st-text").classList.contains("hidden")')) && !(await js('(window.__cap.studioSetView("text"), document.getElementById("st-text").classList.contains("hidden"))')), null);
   } catch (e) { check('smoke test ran without exception', false, e && e.stack); }
   const failed = results.filter((r) => !r.ok);
   console.log(`\nSMOKE (python engine) RESULT: ${results.length - failed.length}/${results.length} passed`);

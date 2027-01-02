@@ -15,6 +15,7 @@ Zero-length/negative shot ranges are repaired using the next shot's start."""
 from __future__ import annotations
 
 import csv
+import json
 import textwrap
 from pathlib import Path
 
@@ -201,16 +202,28 @@ def _timeline_xml(clips: list[dict], fps: int, base: int, name: str = "CAP B-rol
 IMPORT_NOTES = r"""HOW TO IMPORT INTO DAVINCI RESOLVE
 (written by Creator Asset Pipeline each time you export)
 
+BEFORE YOU IMPORT: DO NOT MOVE THIS FOLDER
+   timeline.xml stores the full disk path of every picture and audio file, exactly where they were when you pressed Export.
+   If you move or rename the CAP folder afterward (for example to an external drive), Resolve cannot find the files and shows
+   Media Offline. Two ways to avoid it:
+   - Best: before you generate anything, choose the final project folder (the drive where the rest of your project lives) in the
+     dashboard under "Output folder". Everything is then made in the right place from the start.
+   - Already moved it? Choose the new location in the dashboard, then press Export Resolve Data again. That rewrites timeline.xml
+     with the new paths. Then import the new timeline.xml.
+   CAP only writes to folders you choose. It does not need access to your other drives; give it the one project folder.
+
 1. Put the B-roll placeholders on your timeline
-   FIRST import the pictures: in Resolve's Media Pool, import the folder  CAP_Media\resolve_media  (it holds one PNG per shot).
+   Easiest: File > Import > Timeline... > pick timeline.xml (in this CAP_Processed folder) and TICK "Automatically import source clips
+   into media pool". Resolve then finds the pictures (CAP_Media\resolve_media) and audio where they are. You do not need to import
+   them first, and copying them into a Media Pool bin yourself can make duplicates that do not connect to the timeline.
    Resolve cannot import .svg files, so this app converts every SVG to PNG for you.
-   Then, best: File > Import > Timeline... > pick timeline.xml (in this CAP_Processed folder)
    - Clips are placed on VIDEO TRACK 2 (V1 is left empty for your A-roll).
    - If your clips land on V1 anyway, select them all and move them up one track.
-   - If the clips show as offline (red), right-click them > Relink Selected Clips... and choose the resolve_media folder.
+   - If clips show as offline (red), right-click them > Relink Selected Clips... and choose the CAP_Media folder (Resolve searches the
+     folders inside it).
    Alternative: timeline.edl places the same clips (and lists the dialog and sound effects as audio events, best effort: Resolve
    versions differ in how they take audio from an EDL, so prefer the XML for audio), but it carries NO file locations, so it only links when the PNGs are
-   already in the Media Pool (step above), and Resolve puts EDL clips on V1. Use one of the two, not both.
+   already in the Media Pool (import the folder CAP_Media\resolve_media first), and Resolve puts EDL clips on V1. Use one of the two, not both.
    This export was made from the folder: {media_dir_note}
 
    AUDIO: if you made dialog and sound effects, timeline.xml also carries them. The spoken dialog is on AUDIO TRACK 1 (in script
@@ -248,6 +261,28 @@ Not verified on every Resolve version. If something lands in the wrong place, te
 """
 
 
+CUE_COLORS = {"MUSIC": "Purple", "CHAPTER": "Green", "SCENE": "Green", "TRANSITION": "Cyan", "NOTE": "Yellow", "TODO": "Red", "FX": "Pink", "AMBIENCE": "Pink"}
+
+
+def _cue_markers(shot_folder, stems: list[str], rng) -> list[dict]:
+    """Extra timeline markers from CAP_Processed/cues.json (written by a cue script). They follow their shot, so stretch-to-audio moves them too."""
+    from .layout import processed_dir
+    p = processed_dir(shot_folder) / "cues.json"
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    start = {st: r[0] for st, r in zip(stems, rng)}
+    out = []
+    for c in data:
+        if c.get("shot") in start and c.get("kind") in CUE_COLORS and c["kind"] not in ("FX", "AMBIENCE"):
+            note = " ".join(str(c.get("text", "")).replace("|", "/").split())[:200]
+            out.append({"sec": start[c["shot"]], "name": c["kind"].title(), "color": CUE_COLORS[c["kind"]], "note": note})
+    return out
+
+
 def write_metadata(folder: str, style: dict, keep_speaker=False, out_dir=None, export_dir=None,
                    media_dir=None, client=None, log=print, pause: float = 0.0, stretch: bool = False) -> dict:
     fp = Path(folder)
@@ -276,12 +311,15 @@ def write_metadata(folder: str, style: dict, keep_speaker=False, out_dir=None, e
                         s["visual_type"], s["strategy"], _asset_name(s, out_dir),
                         (lambda m: m.name if m else "")(_media_file(s, media_dir, out_dir)), s["why"]])
 
+    extra = _cue_markers(fp, stems, rng)           # music / chapter / transition / note cues written by a cue script (v1.0.78)
     with (ex / "markers.csv").open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["timecode", "name", "color", "note", "duration_sec"])
         for s, (a, b) in zip(shots, rng):
             w.writerow([sec_to_hms(a), s["stem"], COLORS.get(s["strategy"], "Blue"),
                         f"{s['visual_type']}: {s['why']}"[:250], b - a])
+        for e in extra:
+            w.writerow([sec_to_hms(e["sec"]), e["name"], e["color"], e["note"], 1])
 
     edl = ["TITLE: CAP Markers", "FCM: NON-DROP FRAME", ""]
     for n, (s, (a, b)) in enumerate(zip(shots, rng), 1):
@@ -291,6 +329,12 @@ def write_metadata(folder: str, style: dict, keep_speaker=False, out_dir=None, e
         note = " ".join(f"{s['visual_type']}: {s['why']}".replace("|", "/").split())[:250]
         label = f"{s['stem']} - {note}" if note.strip(": ") else s["stem"]
         edl.append(f" |C:Resolve{COLORS.get(s['strategy'], 'Blue')} |M:{label} |D:1")
+        edl.append("")
+    for k, e in enumerate(extra, len(shots) + 1):
+        rec_in = frames_to_tc((base + e["sec"]) * fps, fps)
+        rec_out = frames_to_tc((base + e["sec"]) * fps + fps, fps)
+        edl.append(f"{k:03d}  001      V     C        {rec_in} {rec_out} {rec_in} {rec_out}  ")
+        edl.append(f" |C:Resolve{e['color']} |M:{e['name']} - {e['note']} |D:1")
         edl.append("")
     (ex / "markers.edl").write_text("\n".join(edl), encoding="utf-8")
 

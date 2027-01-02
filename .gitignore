@@ -32,3 +32,4 @@ build/
 # your real brand card describes a real brand: publish brand_card.example.json instead
 config/brand/brand_card.json
 config/model_cache.json
+explainer/

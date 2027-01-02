@@ -8,12 +8,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="rec-banner" class="rec-banner hidden" aria-live="polite"></div>
 <div id="app">
   <aside id="nav">
     <div class="brand"><span class="logo">CAP</span><span class="brand-text">Creator Asset<br>Pipeline</span></div>
     <nav>
       <button class="nav-btn active" data-page="start"><span class="ico">?</span>Start Here</button>
       <button class="nav-btn" data-page="generate"><span class="ico">▶</span>Settings &amp; Generate</button>
+      <button class="nav-btn" data-page="studio"><span class="ico">✎</span>Script: Studio</button>
       <button class="nav-btn" data-page="shotlist"><span class="ico">☷</span>Script: Shotlist</button>
       <button class="nav-btn" data-page="timeline"><span class="ico">≣</span>Visuals: Storyboard</button>
       <button class="nav-btn" data-page="audiodialog"><span class="ico">♪</span>Audio: Dialog</button>
@@ -79,6 +81,7 @@
       <div class="card" id="card-output">
         <div class="card-head"><span class="num">2</span><h2>Output folder</h2></div>
         <label class="check"><input type="checkbox" id="chk-linked" checked> Save assets in the same folder as the shot files <span class="muted">(recommended)</span></label>
+        <p class="muted small"><b>Choose your final project folder now, before you generate.</b> Resolve remembers files by their exact location, so if you move the folder later (to an external drive, say), everything shows Media Offline. If you do move it, choose the new location here and press Export Resolve Data again. CAP only works in the folders you choose; it never needs access to the rest of your drive.</p>
         <div class="path-row">
           <div class="path" id="output-path">No folder chosen yet</div>
           <button class="btn" id="btn-pick-output" disabled>Choose Folder…</button>
@@ -115,6 +118,7 @@
         <div class="card inner hidden" id="card-script">
           <h3>Parse this script</h3>
           <p class="muted small" id="script-name"></p>
+          <p class="note good hidden" id="script-cue-note"><b>Cue script detected.</b> Your shots, cards and sounds come straight from the cues in the script. No AI is used to plan them, so no API key is needed for this step.</p>
           <label class="lbl" for="script-style">Visual style (one line, applied to every prompt)</label>
           <textarea id="script-style" rows="2"></textarea>
           <div class="row"><label class="muted" for="script-wpm">Speaking pace</label><input type="number" id="script-wpm" min="60" max="300" step="5"><span class="muted small">words per minute, used for the timestamps</span></div>
@@ -182,6 +186,31 @@
     </section>
 
     <!-- SHOTLIST -->
+    <!-- SCRIPT STUDIO -->
+    <section class="page" id="page-studio">
+      <div class="page-head"><h1>Script: Studio</h1><div class="row"><button class="btn" id="st-open" type="button">Open script…</button><button class="btn" id="st-import" type="button" title="Reads a Word, PDF or text script laid out as Timecode | Dialog | Cue cards and turns it into a cue script you can review.">Import 3-column script…</button><button class="btn" id="st-save" type="button">Save</button><button class="btn" id="st-saveas" type="button">Save as…</button></div></div>
+      <p class="muted small">Put your editing vision in the script. A line like <code>[AT 00:01:10]</code> says where the next line starts, <code>[CARD]</code> and <code>[FX]</code> put a card or a sound exactly there. Nothing is sent to an AI to plan a cue script, so the same script always gives the same shot list. Plain scripts without cues still work as before.</p>
+      <div class="card">
+        <div class="row between">
+          <div class="seg" role="group" aria-label="View"><button class="btn seg-on" id="st-view-text" type="button" aria-pressed="true">Plain text</button><button class="btn" id="st-view-table" type="button" aria-pressed="false">Table</button></div>
+          <div class="row"><label class="muted small" for="st-insert">Insert cue</label><select id="st-insert"><option value="">Choose…</option></select><label class="muted small" for="st-wpm">Pace</label><input type="number" id="st-wpm" min="60" max="300" step="5" value="150" title="Words per minute used to estimate timing between cues"></div>
+        </div>
+        <p class="muted small" id="st-file">Unsaved script</p>
+        <textarea id="st-text" class="studio-text" spellcheck="false" aria-label="Script text" placeholder="Type or paste your script here, or press Open script… / Import 3-column script…"></textarea>
+        <div id="st-table-wrap" class="hidden">
+          <table class="st-table"><thead><tr><th>Timecode</th><th>Dialog</th><th>Cue cards and sounds</th></tr></thead><tbody id="st-tbody"></tbody></table>
+        </div>
+        <div class="row wrap" id="st-stats"></div>
+        <div id="st-warn" class="note hidden"></div>
+        <div class="row"><button class="btn primary" id="st-make" type="button">Create shot list from this script</button><span class="muted small">Saves the script, then takes you to Settings &amp; Generate.</span></div>
+      </div>
+      <div class="card hidden" id="st-creator">
+        <h2>Creator tools</h2>
+        <p class="muted small">For filming demos and tutorials. Turn these off in Settings.</p>
+        <div class="row"><button class="btn" id="st-demo" type="button">Load the demo script</button><button class="btn" id="st-rec-toggle" type="button">Toggle recording mode</button></div>
+        <div id="st-explainer"></div>
+      </div>
+    </section>
     <section class="page" id="page-shotlist">
       <div class="page-head"><h1>Script: Shotlist</h1><div class="row"><button class="btn" id="btn-sl-open">Open Folder</button><button class="btn" id="btn-sl-refresh">Refresh</button></div></div>
       <div class="minibar" id="mini-shotlist"></div>
@@ -279,6 +308,11 @@
         <p class="muted small">Make a key at elevenlabs.io (profile, API keys). Give it access to <b>Text to speech</b>, <b>Sound effects</b> and <b>Voices (read)</b>. The key is stored encrypted on this computer and sent only to ElevenLabs. Dialog uses model <code>eleven_v4</code> so tags like [whispers] work.</p>
         <div id="eleven-body"></div>
         <div id="eleven-msg" class="note hidden"></div>
+      </div>
+      <div class="card" id="card-ui">
+        <h2>Recording and creator tools</h2>
+        <label class="check opt"><input type="checkbox" id="chk-rec"> Recording mode: blurs API keys, folder paths and logs, and makes text a little larger, so you can film the app safely</label>
+        <label class="check opt"><input type="checkbox" id="chk-creator"> Creator tools: a demo script and your private explainer pack on the Script: Studio page (off by default)</label>
       </div>
       <div class="card" id="card-backup">
         <h2>Backup and restore</h2>

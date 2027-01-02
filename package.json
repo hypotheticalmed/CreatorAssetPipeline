@@ -1,6 +1,6 @@
 {
   "name": "creator-asset-pipeline",
-  "version": "1.0.777",
+  "version": "1.0.78",
   "private": true,
   "license": "Apache-2.0",
   "description": "Python engine + Electron dashboard. The engine runs by itself (py run_cap.py ...); this file only provides the dashboard scripts.",

@@ -1,7 +1,7 @@
 {
   "name": "creator-asset-pipeline-desktop",
   "productName": "CreatorAssetPipeline",
-  "version": "1.0.777",
+  "version": "1.0.78",
   "description": "Desktop shell for the Creator Asset Pipeline backend",
   "main": "main.js",
   "private": true,
@@ -47,6 +47,8 @@
         "filter": [
           "config/**/*",
           "sample_shots/**/*",
+          "sample_cue_script.md",
+          "docs/CUE_SCRIPT_GUIDE.md",
           "LICENSE",
           "NOTICE",
           "!config/config.json",

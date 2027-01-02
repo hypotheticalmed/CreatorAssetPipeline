@@ -151,6 +151,7 @@
     $('script-wpm').value = sc.wpm || 150;
     $('script-out').textContent = sc.defaultOut;
     $('chk-script-replace').checked = false;
+    $('script-cue-note').classList.toggle('hidden', !sc.cue);
     $('card-script').classList.remove('hidden');
   }
   $('btn-script-cancel').addEventListener('click', () => { state.script = null; $('card-script').classList.add('hidden'); });
@@ -321,7 +322,8 @@
 
   async function start(kind, opts, onlyStem) {
     if (onlyStem) { opts = undefined; }
-    if ((kind === 'generate' || kind === 'ingest') && !state.keySet) {
+    const cueRun = kind === 'ingest' && state.lastScript && state.lastScript.cue;
+    if ((kind === 'generate' || kind === 'ingest') && !state.keySet && !cueRun) {
       if (!confirm('No API key is saved. Continue only if your backend has its own key configured.\n\nContinue anyway?')) return;
     }
     $('log').textContent = '';
@@ -1129,6 +1131,109 @@
     if (r) toast(r.selected === 'auto' ? 'Model: Auto' : 'Model set to ' + r.selected, 'good');
   });
 
+
+  // ---------- Script Studio (v1.0.78): cue scripts, plain/table views, 3-column import ----------
+  const CUE_TEMPLATES = [
+    ['[AT 00:00:00]', 'Time: start the next line at'], ['[PAUSE 2s]', 'Time: silence'], ['[CHAPTER Name]', 'Time: chapter marker'], ['[PACE slow]', 'Time: speaking speed'],
+    ['[FX] a soft chime', 'Sound: effect here'], ['[AMBIENCE] quiet room tone', 'Sound: background bed'], ['[MUSIC in, calm piano]', 'Sound: music cue'], ['[MUSIC duck]', 'Sound: lower the music'], ['[MUSIC out]', 'Sound: music ends'],
+    ['[CARD] Your card text', 'Screen: full-screen text card'], ['[CARD name] Your card text', 'Screen: named card (reusable)'], ['[REPEAT name]', 'Screen: bring a named card back'],
+    ['[LOWER-THIRD] Name or label', 'Screen: lower third'], ['[CAPTION] Words on screen', 'Screen: caption'], ['[CALLOUT] Short label', 'Screen: callout'],
+    ['[BAR] ONE | TWO | THREE', 'Screen: word bar along the bottom'], ['[HIGHLIGHT] ONE', 'Screen: light one word in the bar'], ['[TIP] Title | body | pinned note', 'Screen: tip card'],
+    ['[COUNTDOWN 5-1]', 'Screen: numeral cards for spoken numbers'], ['[DISCLAIMER] Not medical advice', 'Screen: reusable disclaimer'],
+    ['[BROLL] what to cut to', 'Edit: b-roll idea'], ['[TRANSITION] dissolve', 'Edit: transition'], ['[STYLE] warm documentary look', 'Edit: look for the shots that follow'],
+    ['[NOTE] note to self', 'Notes: never exported'], ['[TODO] fix this', 'Notes: flagged in the warnings'], ['[SOURCE] https://', 'Notes: saved to sources.txt'],
+  ];
+  const studio = { path: null, dirty: false, view: 'text', timer: null, seq: 0 };
+  function studioSetView(v) {
+    studio.view = v;
+    $('st-view-text').classList.toggle('seg-on', v === 'text'); $('st-view-text').setAttribute('aria-pressed', String(v === 'text'));
+    $('st-view-table').classList.toggle('seg-on', v === 'table'); $('st-view-table').setAttribute('aria-pressed', String(v === 'table'));
+    $('st-text').classList.toggle('hidden', v !== 'text');
+    $('st-table-wrap').classList.toggle('hidden', v !== 'table');
+    studioPreview();
+  }
+  function studioFileLine() { $('st-file').textContent = (studio.path ? baseName(studio.path) : 'Unsaved script') + (studio.dirty ? '  (changes not saved)' : ''); }
+  function studioLoad(text, pathOrNull, note) {
+    $('st-text').value = text; studio.path = pathOrNull; studio.dirty = !pathOrNull; studioFileLine(); studioPreview();
+    if (note) toast(note, 'good');
+  }
+  async function studioPreview() {
+    const my = ++studio.seq;
+    const text = $('st-text').value;
+    if (!text.trim()) { put($('st-stats')); put($('st-tbody')); $('st-warn').classList.add('hidden'); return; }
+    const r = await guard(() => cap.studioPreview(text, parseInt($('st-wpm').value, 10) || 150));
+    if (!r || my !== studio.seq) return;
+    const mins = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+    put($('st-stats'),
+      h('span', { class: 'pill', text: `${r.shots} shots` }), h('span', { class: 'pill', text: `${r.words} words` }),
+      h('span', { class: 'pill', text: `about ${mins(r.dialogSeconds)} of speech` }), h('span', { class: 'pill', text: `runs to ${mins(r.runSeconds)}` }),
+      ...Object.entries(r.cueCounts || {}).map(([k, n]) => h('span', { class: 'cue k-' + k, text: `${k} ${n}` })));
+    const warn = $('st-warn');
+    warn.classList.toggle('hidden', !(r.warnings && r.warnings.length));
+    warn.className = 'note' + (r.warnings && r.warnings.length ? ' bad' : ' hidden');
+    put(warn, ...(r.warnings || []).slice(0, 12).map((w) => h('div', { text: w })), (r.warnings || []).length > 12 ? h('div', { text: `…and ${r.warnings.length - 12} more` }) : null);
+    put($('st-tbody'), ...r.rows.map((x) => h('tr', {},
+      h('td', { class: 'tc', text: x.time }),
+      h('td', { text: x.dialog || '(no dialog)' }),
+      h('td', { class: 'cu' }, ...x.cues.map((c) => h('span', { class: 'cue k-' + c.kind, title: c.text, text: `${c.kind}${c.text ? ': ' + (c.text.length > 46 ? c.text.slice(0, 44) + '…' : c.text) : ''}` })),
+        h('div', { class: 'muted small', text: x.visual })))));
+  }
+  function studioDebounced() { studio.dirty = true; studioFileLine(); clearTimeout(studio.timer); studio.timer = setTimeout(studioPreview, 900); }
+  $('st-text').addEventListener('input', studioDebounced);
+  $('st-wpm').addEventListener('change', studioPreview);
+  $('st-view-text').addEventListener('click', () => studioSetView('text'));
+  $('st-view-table').addEventListener('click', () => studioSetView('table'));
+  put($('st-insert'), h('option', { value: '', text: 'Choose…' }), ...CUE_TEMPLATES.map(([t, d], i) => h('option', { value: String(i), text: d + '   ' + t })));
+  $('st-insert').addEventListener('change', () => {
+    const i = $('st-insert').value; if (i === '') return;
+    const ta = $('st-text'), t = CUE_TEMPLATES[+i][0], a = ta.selectionStart;
+    const before = ta.value.slice(0, a), nl = before && !before.endsWith('\n') ? '\n' : '';
+    ta.value = before + nl + t + '\n' + ta.value.slice(ta.selectionEnd);
+    ta.focus(); ta.selectionStart = ta.selectionEnd = a + nl.length + t.length + 1; $('st-insert').value = ''; studioSetView('text'); studioDebounced();
+  });
+  $('st-open').addEventListener('click', async () => { const r = await guard(() => cap.studioOpen()); if (r) studioLoad(r.text, r.path, 'Opened ' + r.name); });
+  $('st-import').addEventListener('click', async () => {
+    const r = await guard(() => cap.studioImport());
+    if (r) { studioLoad(r.text, null, `Imported ${r.rows} rows, ${r.cues} cue cards and ${r.words} words from ${r.name}. Review it: PDF imports are a careful draft.`); studioSetView('table'); }
+  });
+  async function studioSave(saveAs) {
+    const r = await guard(() => cap.studioSave($('st-text').value, studio.path, saveAs));
+    if (r) { studio.path = r.path; studio.dirty = false; studioFileLine(); toast('Saved ' + r.name, 'good'); }
+    return r;
+  }
+  $('st-save').addEventListener('click', () => studioSave(false));
+  $('st-saveas').addEventListener('click', () => studioSave(true));
+  $('st-make').addEventListener('click', async () => {
+    if (!$('st-text').value.trim()) { toast('The script is empty.', 'bad'); return; }
+    const r = await studioSave(false); if (!r) return;
+    go('generate'); await chooseInput(r.path);
+    toast('Press Create shot list. Cue scripts are not sent to an AI.', 'good');
+  });
+  $('st-demo').addEventListener('click', async () => { const t = await guard(() => cap.studioSample()); if (t) { studioLoad(t, null, 'Demo script loaded. It is fictional and safe to film.'); studioSetView('table'); } });
+  $('st-rec-toggle').addEventListener('click', () => setUi({ recording: !state.ui.recording }));
+
+  // ---------- recording mode + creator tools (both off by default) ----------
+  state.ui = { recording: false, creator: false, explainer: false };
+  const PAGE_NAMES = { start: 'Start Here', generate: 'Settings & Generate', studio: 'Script: Studio', shotlist: 'Script: Shotlist', timeline: 'Visuals: Storyboard', audiodialog: 'Audio: Dialog', audiofx: 'Audio: FX', gallery: 'Gallery', analytics: 'Analytics', settings: 'Settings', about: 'About' };
+  function applyUi() {
+    document.documentElement.classList.toggle('rec', !!state.ui.recording);
+    const b = $('rec-banner'); b.classList.toggle('hidden', !state.ui.recording);
+    const cur = (document.querySelector('.nav-btn.active') || {}).dataset;
+    b.textContent = 'REC  ·  ' + (PAGE_NAMES[cur && cur.page] || 'CAP');
+    $('chk-rec').checked = !!state.ui.recording; $('chk-creator').checked = !!state.ui.creator;
+    $('st-creator').classList.toggle('hidden', !state.ui.creator);
+    if (state.ui.creator) loadExplainer(); else put($('st-explainer'));
+  }
+  async function setUi(p) { const r = await guard(() => cap.uiSet(p)); if (r) { state.ui = r; applyUi(); } }
+  async function loadExplainer() {
+    const files = await guard(() => cap.studioExplainer()) || [];
+    put($('st-explainer'), files.length ? h('h3', { text: 'Explainer pack (private, not part of the public repo)' }) : h('p', { class: 'muted small', text: 'No explainer pack found next to the app. (It lives in an ignored explainer folder and is never installed for other people.)' }),
+      ...files.map((f) => h('details', {}, h('summary', { text: f.name }), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: 'Open in the Studio', onclick: () => { studioLoad(f.text, null, 'Loaded ' + f.name); studioSetView('table'); go('studio'); } })), h('pre', { class: 'explainer-pre', text: f.text.slice(0, 6000) }))));
+  }
+  $('chk-rec').addEventListener('change', () => setUi({ recording: $('chk-rec').checked }));
+  $('chk-creator').addEventListener('change', () => setUi({ creator: $('chk-creator').checked }));
+  document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => { if (state.ui && state.ui.recording) applyUi(); }));
+
   (async function boot() {
     const info = await guard(() => cap.info());
     if (!info) return;
@@ -1144,13 +1249,14 @@
       const scan = await guard(() => cap.inspectShots(info.inputDir)).catch(() => null);
       if (scan) { state.scan = scan; await renderInputSummary(); }
     }
+    state.ui = (await guard(() => cap.uiGet())) || state.ui; applyUi();
     await loadBrand();
     await loadRaster();
     await loadGenOptions();
     updateButtons();
     loadModelLine();
     refreshMini(); loadAudioKey(); loadAudioPlan();
-    window.__cap = { chooseInput, go, state, start, loadModels };
+    window.__cap = { chooseInput, go, state, start, loadModels, studioLoad, studioSetView };
     try { const g = sessionStorage.getItem('cap-go'); if (g) { sessionStorage.removeItem('cap-go'); go(g); } } catch (e) { /* ignore */ }
   })();
 })();

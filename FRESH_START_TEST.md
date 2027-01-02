@@ -9,7 +9,7 @@ You need: **Python 3.10 or newer** (python.org, tick "Add python.exe to PATH") f
 ## Part 0: Clean slate (2 minutes)
 ```powershell
 mkdir C:\CAP
-Expand-Archive -Path "$HOME\Downloads\CreatorAssetPipeline-v1.0.777-Complete.zip" -DestinationPath C:\CAP
+Expand-Archive -Path "$HOME\Downloads\CreatorAssetPipeline-v1.0.78-Complete.zip" -DestinationPath C:\CAP
 cd C:\CAP\CreatorAssetPipeline
 dir
 ```
@@ -22,7 +22,7 @@ py --version
 py -m pip install -r requirements.txt
 py run_cap.py version
 ```
-Expect: `Python 3.1x`, packages install, then `Creator Asset Pipeline engine: python v1.0.777`.
+Expect: `Python 3.1x`, packages install, then `Creator Asset Pipeline engine: python v1.0.78`.
 **This line is how you tell you have the right engine.** If it says v0.1.x or v0.2.x, or `src\cap` is missing, you are on an old copy: delete it and redo Part 0.
 
 ```powershell
@@ -167,7 +167,7 @@ For a faster-starting version use `npm run build:installer` instead.
 
 ---
 ## Part 5 (1.0.1): ElevenLabs audio, new layout
-**Updating an existing install (drop-in):** close the dashboard, unzip `CAP-patch-v1.0.777.zip` over your CAP folder (say Yes to replace), run `py run_cap.py version` (expect `v1.0.777`), start `Start-Dashboard.bat`. No new Python packages. Your keys, settings and projects are untouched.
+**Updating an existing install (drop-in):** close the dashboard, unzip `CAP-patch-v1.0.78.zip` over your CAP folder (say Yes to replace), run `py run_cap.py version` (expect `v1.0.78`), start `Start-Dashboard.bat`. No new Python packages. Your keys, settings and projects are untouched.
 
 **No-key check (offline demo):**
 ```powershell
@@ -217,3 +217,13 @@ Expect dialog and fx text files and a line like `about 0:10 (min:sec) of audio`.
 2. Settings & Generate step 8: each button has a description beside it. Try **Open Resolve Installed Titles** (after Install Titles Into Resolve): it opens the CAP folder inside Resolve's Titles folder.
 3. About page bottom note says Apache License 2.0; `LICENSE`, `NOTICE` and `CONTRIBUTING.md` are in the project folder.
 4. Export Resolve Data, then open `RESOLVE_IMPORT_NOTES.txt`: step 2 explains the right-click route for markers.
+
+## Part 11 (1.0.78): cue scripts
+1. Open the dashboard, **Script: Studio**, Settings > Creator tools ON, press **Load the demo script**. Switch between **Text** and **Table** view: the table lists time, what you say and the cues. The stats line shows shots, words and run time.
+2. Click **Insert a cue**, choose `[CARD]`, and see the table update. Type `[AT 0:02]` early in the script: a warning says the lines above would be cut short.
+3. **Create shot list from this script**: the Settings & Generate page opens with a "Cue script detected" note. It needs no API key. Run it. In the output folder check `CAP_Processed`: `cue_sheet.csv`, `cues.json`, `chapters.txt`, `recording_sheet.csv`.
+4. Audio: Dialog and FX pages list lines and effects. Copy any .wav next to a line, named like the line (see `recording_sheet.csv`): it shows as recorded and is skipped by Record.
+5. Export Resolve Data, then import `markers.edl` as before: music, chapter and transition markers appear in colors.
+6. Script: Studio > **Import a 3-column script** with a .docx table: the result is a cue script to review.
+7. Settings > **Recording mode** ON: the page enlarges, a REC banner shows, and paths and keys blur. Turn it off again.
+8. Settings > **Creator tools** OFF: the Creator card disappears from the Studio.
